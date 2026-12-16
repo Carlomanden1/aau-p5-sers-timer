@@ -443,6 +443,7 @@
         <button type="button" data-view="magnus">Magnus</button>
       </div>
       <button id="soundToggle" class="toggle-btn active" type="button">🔔 Lyd: TIL</button>
+      <button id="testChimeBtn" class="toggle-btn" type="button" title="Hør overdragelseslyden og aktivér lyd i browseren">🔊 Test lyd</button>
     </div>
   </header>
 
@@ -663,12 +664,26 @@
     t._tid = setTimeout(() => t.classList.remove("show"), 3000);
   }
 
+  let sharedAudioCtx = null;
+
+  function getAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume().catch(() => {});
+    return sharedAudioCtx;
+  }
+
+  // Unlock browser audio on first user interaction anywhere on the page
+  ["pointerdown", "keydown"].forEach(evt => {
+    document.addEventListener(evt, () => { getAudioCtx(); }, { once: true, passive: true });
+  });
+
   function playBeep(times = 2) {
     if (!state.soundEnabled) return;
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const ctx = getAudioCtx();
+      if (!ctx) return;
       for (let i = 0; i < times; i++) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -681,6 +696,36 @@
         osc.start(ctx.currentTime + i * 0.22);
         osc.stop(ctx.currentTime + i * 0.22 + 0.18);
       }
+    } catch (_) {}
+  }
+
+  // Special unmistakable 4-note ascending chime when a dried sample is handed over to Magnus
+  function playHandoffChime(force = false) {
+    if (!force && !state.soundEnabled) return;
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 -> E5 -> G5 -> C6
+      const now = ctx.currentTime;
+      notes.forEach((freq, i) => {
+        const t0 = now + i * 0.13;
+        const dur = i === notes.length - 1 ? 0.45 : 0.16;
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc2.type = "sine";
+        osc.frequency.value = freq;
+        osc2.frequency.value = freq * 2; // crisp bell overtone
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.24, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0); osc2.start(t0);
+        osc.stop(t0 + dur + 0.02); osc2.stop(t0 + dur + 0.02);
+      });
     } catch (_) {}
   }
 
@@ -808,8 +853,8 @@
         serverActive.forEach(r => {
           if (STAGES[r.stageIdx]?.key === "post" && !knownMagnusUids.has(r.uid)) {
             if (state.view === "magnus" || state.view === "both") {
-              playBeep(2);
-              showToast(`🔬 Ny prøve fra Carl: ${r.sampleId} (t_post løber!)`);
+              playHandoffChime();
+              showToast(`🔔 Ny prøve klar fra Carl: ${r.sampleId} (t_post løber!)`);
             }
           }
         });
@@ -939,7 +984,8 @@
       if (nextKey === "mapping") run.mapStartMs = now;
       const handedToMagnus = nextKey === "post";
       if (handedToMagnus) knownMagnusUids.add(run.uid);
-      playBeep(1);
+      if (handedToMagnus) playHandoffChime();
+      else playBeep(1);
       lastActiveFp = "";
       renderBoard();
       tick();
@@ -1515,6 +1561,11 @@
     updateSoundBtn();
     if (state.soundEnabled) playBeep(1);
     saveLocalPrefs();
+  });
+
+  $("testChimeBtn").addEventListener("click", () => {
+    playHandoffChime(true);
+    showToast("🔊 Overdragelseslyd aktiveret — klar til at ringe når Carl afleverer!");
   });
 
   $("startNewBtn").addEventListener("click", startNewSample);
