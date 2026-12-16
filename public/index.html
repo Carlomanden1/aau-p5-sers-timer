@@ -278,7 +278,7 @@
   .badge-carl { background: var(--carl-bg); color: var(--carl-dark); border: 1px solid #bfdbfe; }
   .badge-magnus { background: var(--magnus-bg); color: var(--magnus-dark); border: 1px solid #ddd6fe; }
 
-  .mini-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .mini-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .ms {
     border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 3px;
     text-align: center; background: #f8fafc; font-size: 0.7rem;
@@ -440,8 +440,6 @@
       <div class="targets-grid">
         <div class="field"><label for="tgt_pre">Mål t_pre (s)</label><input id="tgt_pre" type="number" min="1" value="120"></div>
         <div class="field"><label for="tgt_soak">Mål Soak (s)</label><input id="tgt_soak" type="number" min="1" value="1200"></div>
-        <div class="field"><label for="tgt_rinse">Mål Skylning (s)</label><input id="tgt_rinse" type="number" min="1" value="8"></div>
-        <div class="field"><label for="tgt_dry">Mål N₂-tørring (s)</label><input id="tgt_dry" type="number" min="1" value="15"></div>
         <div class="field"><label for="tgt_post">Mål t_post (s)</label><input id="tgt_post" type="number" min="1" value="300"></div>
       </div>
     </details>
@@ -471,7 +469,7 @@
         <thead>
           <tr>
             <th>#</th><th>Dato</th><th>Start</th><th>Prøve-ID</th>
-            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl (s)</th><th>N₂-tør (s)</th>
+            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th>
             <th>t_post (s)</th><th>Måling (s)</th><th>Noter</th><th></th>
           </tr>
         </thead>
@@ -493,21 +491,16 @@
     {
       key: "pre", owner: "carl", short: "t_pre", label: "Trin 1–2: Pre-soak (t_pre)",
       hint: "Fjern støv med ren N₂ (5–10 s). Hold lufttiden før soaking fast.",
-      btn: "Læg i R6G → Start Soak", btnSub: "Stopper t_pre og starter 20 min soaking", btnClass: "btn-carl"
+      btn: "Lagt i R6G → Start Soak", btnSub: "Stopper t_pre og starter 20 min soaking", btnClass: "btn-carl"
     },
     {
       key: "soak", owner: "carl", short: "Soak", label: "Trin 3: Soak i R6G",
       hint: "NC-siden opad, konstant lys uden direkte sol (evt. alufolie).",
-      btn: "Tag op → Start Skylning", btnSub: "Stopper Soak og starter 5–10 s roligt skyllebad", btnClass: "btn-carl"
+      btn: "Tag op → Skyl & N₂-tør", btnSub: "Stopper Soak — nu har du begge hænder fri til skyl + tørring", btnClass: "btn-carl"
     },
     {
-      key: "rinse", owner: "carl", short: "Skyl", label: "Trin 4: Skånsom skylning",
-      hint: "5–10 s roligt dyp i frisk rent opløsningsmiddel (ingen ultralyd).",
-      btn: "Op af skyl → Start N₂-tørring", btnSub: "Stopper skylning og starter øjeblikkelig N₂-tørring", btnClass: "btn-carl"
-    },
-    {
-      key: "dry", owner: "carl", short: "N₂-tør", label: "Trin 5: N₂-tørring",
-      hint: "Blæs straks helt tør ved ~45°, ~5–10 cm (15–20 s). Ingen lufttørring.",
+      key: "rinseDry", owner: "carl", short: "Skyl+tør", label: "Trin 4–5: Skyl & N₂-tør",
+      hint: "Løft op af R6G → dyp roligt 5–10 s i skyllebadet ved siden af → blæs straks helt tør med N₂ (15–20 s). Klik først når prøven er tør!",
       btn: "Tør → Aflevér til Magnus (Start t_post)", btnSub: "Sender automatisk prøven live til Magnus' skærm", btnClass: "btn-handoff"
     },
     {
@@ -522,7 +515,7 @@
     }
   ];
 
-  const DEFAULT_TARGETS = { pre: 120, soak: 1200, rinse: 8, dry: 15, post: 300 };
+  const DEFAULT_TARGETS = { pre: 120, soak: 1200, post: 300 };
   const DEFAULT_SESSION = { nextSampleId: "Prøve_1", targets: { ...DEFAULT_TARGETS } };
 
   let state = {
@@ -703,10 +696,10 @@
       }
 
       const serverActive = Array.isArray(data.active) ? data.active : [];
-      const currentMagnusStage4 = new Set(serverActive.filter(r => r.stageIdx === 4).map(r => r.uid));
+      const currentMagnusPost = new Set(serverActive.filter(r => STAGES[r.stageIdx]?.key === "post").map(r => r.uid));
       if (initialPollDone) {
         serverActive.forEach(r => {
-          if (r.stageIdx === 4 && !knownMagnusUids.has(r.uid)) {
+          if (STAGES[r.stageIdx]?.key === "post" && !knownMagnusUids.has(r.uid)) {
             if (state.view === "magnus" || state.view === "both") {
               playBeep(2);
               showToast(`🔬 Ny prøve fra Carl: ${r.sampleId} (t_post løber!)`);
@@ -714,7 +707,7 @@
           }
         });
       }
-      knownMagnusUids = currentMagnusStage4;
+      knownMagnusUids = currentMagnusPost;
 
       const localBeepMap = new Map(state.active.map(r => [r.uid, r.beepedStage]));
       const activeFocused = document.activeElement;
@@ -827,13 +820,14 @@
     if (run.stageIdx < STAGES.length - 1) {
       run.stageIdx += 1;
       run.stageStartMs = now;
-      if (run.stageIdx === 4) knownMagnusUids.add(run.uid);
+      const handedToMagnus = STAGES[run.stageIdx]?.key === "post";
+      if (handedToMagnus) knownMagnusUids.add(run.uid);
       playBeep(1);
       lastActiveFp = "";
       renderBoard();
       tick();
       postCloud({ action: "upsert_active", run });
-      if (run.stageIdx === 4) {
+      if (handedToMagnus) {
         showToast(`🚀 ${run.sampleId} sendt live til Magnus (t_post løber!)`);
       }
     } else {
@@ -845,8 +839,7 @@
         sampleId: run.sampleId,
         pre: run.recorded.pre ?? 0,
         soak: run.recorded.soak ?? 0,
-        rinse: run.recorded.rinse ?? 0,
-        dry: run.recorded.dry ?? 0,
+        rinseDry: run.recorded.rinseDry ?? 0,
         post: run.recorded.post ?? 0,
         meas: run.recorded.meas ?? 0,
         notes: run.notes || ""
@@ -1043,6 +1036,10 @@
             if (cardEl) cardEl.className = "sample-card status-over";
           }
         }
+      } else if (st.key === "rinseDry") {
+        if (tgtEl) tgtEl.innerHTML = `Dyp 5–10 s &rarr; N₂-tør 15–20 s<br>Total: ${fmtMMSS(total)}`;
+        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
+        if (cardEl) cardEl.className = "sample-card";
       } else {
         if (tgtEl) tgtEl.innerHTML = `SERS-måling aktiv<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
@@ -1055,9 +1052,11 @@
     $("logCount").textContent = state.logs.length;
 
     if (state.logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
       return;
     }
+
+    const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
 
     let html = "";
     state.logs.forEach((r, i) => {
@@ -1068,8 +1067,7 @@
         <td><strong>${escHtml(r.sampleId)}</strong></td>
         <td class="num">${Number(r.pre || 0).toFixed(1)}</td>
         <td class="num">${Number(r.soak || 0).toFixed(1)}</td>
-        <td class="num">${Number(r.rinse || 0).toFixed(1)}</td>
-        <td class="num">${Number(r.dry || 0).toFixed(1)}</td>
+        <td class="num">${getRD(r).toFixed(1)}</td>
         <td class="num">${Number(r.post || 0).toFixed(1)}</td>
         <td class="num">${Number(r.meas || 0).toFixed(1)}</td>
         <td><input class="cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
@@ -1078,17 +1076,17 @@
     });
 
     if (state.logs.length >= 2) {
-      const avg = k => state.logs.reduce((a, b) => a + Number(b[k] || 0), 0) / state.logs.length;
+      const valOf = (r, k) => (k === "rinseDry" ? getRD(r) : Number(r[k] || 0));
+      const avg = k => state.logs.reduce((a, b) => a + valOf(b, k), 0) / state.logs.length;
       const sd = k => {
         const m = avg(k);
-        return Math.sqrt(state.logs.reduce((a, b) => a + Math.pow(Number(b[k] || 0) - m, 2), 0) / (state.logs.length - 1));
+        return Math.sqrt(state.logs.reduce((a, b) => a + Math.pow(valOf(b, k) - m, 2), 0) / (state.logs.length - 1));
       };
       html += `<tr class="summary-row">
         <td colspan="4">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
         <td class="num">${avg("pre").toFixed(1)} &plusmn; ${sd("pre").toFixed(1)}</td>
         <td class="num">${avg("soak").toFixed(1)} &plusmn; ${sd("soak").toFixed(1)}</td>
-        <td class="num">${avg("rinse").toFixed(1)} &plusmn; ${sd("rinse").toFixed(1)}</td>
-        <td class="num">${avg("dry").toFixed(1)} &plusmn; ${sd("dry").toFixed(1)}</td>
+        <td class="num">${avg("rinseDry").toFixed(1)} &plusmn; ${sd("rinseDry").toFixed(1)}</td>
         <td class="num">${avg("post").toFixed(1)} &plusmn; ${sd("post").toFixed(1)}</td>
         <td class="num">${avg("meas").toFixed(1)} &plusmn; ${sd("meas").toFixed(1)}</td>
         <td colspan="2"></td>
@@ -1136,16 +1134,17 @@
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
       "Nr", "Dato", "Start", "Slut", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_rinse (s)", "t_dry (s)", "t_post (s)", "t_meas (s)", "Noter"
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "t_meas (s)", "Noter"
     ];
     const sep = ";";
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const dk = n => String(Number(n || 0).toFixed(1)).replace(".", ",");
+    const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
       lines.push([
         i + 1, q(r.date), q(r.startTime), q(r.endTime), q(r.sampleId),
-        dk(r.pre), dk(r.soak), dk(r.rinse), dk(r.dry), dk(r.post), dk(r.meas), q(r.notes)
+        dk(r.pre), dk(r.soak), dk(getRD(r)), dk(r.post), dk(r.meas), q(r.notes)
       ].join(sep));
     });
     triggerDownload(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `SERS_Log_${state.room}_${fmtDate(nowMs())}.csv`);
@@ -1202,26 +1201,27 @@
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
       "Nr", "Dato", "Start", "Slut", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_rinse (s)", "t_dry (s)", "t_post (s)", "t_meas (s)", "Noter"
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "t_meas (s)", "Noter"
     ];
-    const colWidths = [5, 12, 10, 10, 18, 12, 12, 12, 12, 12, 12, 26];
+    const colWidths = [5, 12, 10, 10, 18, 12, 12, 14, 12, 12, 26];
     const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
     const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
     const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
+    const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
 
     let rowsXml = `<row r="1">` + headers.map((h, i) => strC(`${colLetter(i + 1)}1`, h, 1)).join("") + `</row>`;
     state.logs.forEach((r, idx) => {
       const rn = idx + 2;
       rowsXml += `<row r="${rn}">` + [
         numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.startTime), strC(`D${rn}`, r.endTime),
-        strC(`E${rn}`, r.sampleId), numC(`F${rn}`, r.pre), numC(`G${rn}`, r.soak), numC(`H${rn}`, r.rinse),
-        numC(`I${rn}`, r.dry), numC(`J${rn}`, r.post), numC(`K${rn}`, r.meas), strC(`L${rn}`, r.notes)
+        strC(`E${rn}`, r.sampleId), numC(`F${rn}`, r.pre), numC(`G${rn}`, r.soak), numC(`H${rn}`, getRD(r)),
+        numC(`I${rn}`, r.post), numC(`J${rn}`, r.meas), strC(`K${rn}`, r.notes)
       ].join("") + `</row>`;
     });
 
     const last = state.logs.length + 1;
     const meanR = last + 2, sdR = last + 3;
-    const tCols = ["F", "G", "H", "I", "J", "K"];
+    const tCols = ["F", "G", "H", "I", "J"];
     rowsXml += `<row r="${meanR}">` + strC(`E${meanR}`, "Gennemsnit", 3) +
       tCols.map(c => fmlC(`${c}${meanR}`, `AVERAGE(${c}2:${c}${last})`, 4)).join("") + `</row>`;
     if (state.logs.length >= 2) {
