@@ -426,7 +426,7 @@
 
     <section class="station station-magnus" id="stationMagnus">
       <div class="station-header">
-        <span>🔬 Magnus' station — Post-soak (t_post) &amp; SERS-måling</span>
+        <span>🔬 Magnus' station — 1) Start SERS &rarr; 2) Afslut SERS</span>
         <span class="station-count" id="magnusCount">0 aktive</span>
       </div>
       <div class="station-body" id="magnusBody"></div>
@@ -468,9 +468,9 @@
       <table>
         <thead>
           <tr>
-            <th>#</th><th>Dato</th><th>Start</th><th>Prøve-ID</th>
+            <th>#</th><th>Dato</th><th>Prøve-ID</th>
             <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th>
-            <th>t_post (s)</th><th>Måling (s)</th><th>Noter</th><th></th>
+            <th>t_post (s)</th><th>SERS start</th><th>SERS slut</th><th>SERS (s)</th><th>Noter</th><th></th>
           </tr>
         </thead>
         <tbody id="logBody"></tbody>
@@ -506,12 +506,12 @@
     {
       key: "post", owner: "magnus", short: "t_post", label: "Trin 6: Post-soak (t_post)",
       hint: "Prøven er klar hos Magnus — hold hvidlyslampe slukket indtil fokusering.",
-      btn: "▶ Magnus: Start SERS-måling", btnSub: "Stopper t_post og logger SERS-målevarigheden", btnClass: "btn-magnus"
+      btn: "▶ 1. Start SERS-måling", btnSub: "Stopper t_post, logger SERS-starttidspunkt og starter måle-ur", btnClass: "btn-magnus"
     },
     {
-      key: "meas", owner: "magnus", short: "Måling", label: "Trin 7: SERS-måling i gang",
-      hint: "Friske punkter — mål aldrig 2× i samme punkt.",
-      btn: "✓ Magnus: Afslut SERS & Gem prøve", btnSub: "Gemmer hele prøvens tidslog i den fælles tabel", btnClass: "btn-finish"
+      key: "meas", owner: "magnus", short: "SERS", label: "Trin 7: SERS-måling i gang",
+      hint: "Friske punkter — mål aldrig 2× i samme punkt. Tryk når SERS-målingen er færdig.",
+      btn: "✓ 2. Afslut SERS-måling & Gem", btnSub: "Logger SERS-sluttidspunkt + varighed og gemmer prøven i tabellen", btnClass: "btn-finish"
     }
   ];
 
@@ -820,6 +820,9 @@
     if (run.stageIdx < STAGES.length - 1) {
       run.stageIdx += 1;
       run.stageStartMs = now;
+      if (STAGES[run.stageIdx]?.key === "meas") {
+        run.sersStartMs = now;
+      }
       const handedToMagnus = STAGES[run.stageIdx]?.key === "post";
       if (handedToMagnus) knownMagnusUids.add(run.uid);
       playBeep(1);
@@ -829,12 +832,17 @@
       postCloud({ action: "upsert_active", run });
       if (handedToMagnus) {
         showToast(`🚀 ${run.sampleId} sendt live til Magnus (t_post løber!)`);
+      } else if (STAGES[run.stageIdx]?.key === "meas") {
+        showToast(`🔬 SERS-måling startet på ${run.sampleId} kl. ${fmtTime(now)}`);
       }
     } else {
+      const sersStartMs = run.sersStartMs || run.stageStartMs;
       const entry = {
         id: now,
         date: fmtDate(run.runStartMs),
         startTime: fmtTime(run.runStartMs),
+        sersStartTime: fmtTime(sersStartMs),
+        sersEndTime: fmtTime(now),
         endTime: fmtTime(now),
         sampleId: run.sampleId,
         pre: run.recorded.pre ?? 0,
@@ -1041,7 +1049,8 @@
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
         if (cardEl) cardEl.className = "sample-card";
       } else {
-        if (tgtEl) tgtEl.innerHTML = `SERS-måling aktiv<br>Total: ${fmtMMSS(total)}`;
+        const startLbl = run.sersStartMs ? `Startet kl. ${fmtTime(run.sersStartMs)}` : "SERS-måling aktiv";
+        if (tgtEl) tgtEl.innerHTML = `${startLbl}<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
       }
     });
@@ -1052,7 +1061,7 @@
     $("logCount").textContent = state.logs.length;
 
     if (state.logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
       return;
     }
 
@@ -1063,12 +1072,13 @@
       html += `<tr>
         <td>${i + 1}</td>
         <td>${escHtml(r.date)}</td>
-        <td>${escHtml(r.startTime)}</td>
         <td><strong>${escHtml(r.sampleId)}</strong></td>
         <td class="num">${Number(r.pre || 0).toFixed(1)}</td>
         <td class="num">${Number(r.soak || 0).toFixed(1)}</td>
         <td class="num">${getRD(r).toFixed(1)}</td>
         <td class="num">${Number(r.post || 0).toFixed(1)}</td>
+        <td class="num">${escHtml(r.sersStartTime || "—")}</td>
+        <td class="num">${escHtml(r.sersEndTime || r.endTime || "—")}</td>
         <td class="num">${Number(r.meas || 0).toFixed(1)}</td>
         <td><input class="cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
         <td><button class="del-row" data-del="${i}" title="Slet række">&times;</button></td>
@@ -1083,11 +1093,12 @@
         return Math.sqrt(state.logs.reduce((a, b) => a + Math.pow(valOf(b, k) - m, 2), 0) / (state.logs.length - 1));
       };
       html += `<tr class="summary-row">
-        <td colspan="4">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
+        <td colspan="3">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
         <td class="num">${avg("pre").toFixed(1)} &plusmn; ${sd("pre").toFixed(1)}</td>
         <td class="num">${avg("soak").toFixed(1)} &plusmn; ${sd("soak").toFixed(1)}</td>
         <td class="num">${avg("rinseDry").toFixed(1)} &plusmn; ${sd("rinseDry").toFixed(1)}</td>
         <td class="num">${avg("post").toFixed(1)} &plusmn; ${sd("post").toFixed(1)}</td>
+        <td colspan="2"></td>
         <td class="num">${avg("meas").toFixed(1)} &plusmn; ${sd("meas").toFixed(1)}</td>
         <td colspan="2"></td>
       </tr>`;
@@ -1133,8 +1144,8 @@
   function exportCSV() {
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
-      "Nr", "Dato", "Start", "Slut", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "t_meas (s)", "Noter"
+      "Nr", "Dato", "Prøve-ID",
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "SERS start", "SERS slut", "SERS varighed (s)", "Noter"
     ];
     const sep = ";";
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -1143,8 +1154,9 @@
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
       lines.push([
-        i + 1, q(r.date), q(r.startTime), q(r.endTime), q(r.sampleId),
-        dk(r.pre), dk(r.soak), dk(getRD(r)), dk(r.post), dk(r.meas), q(r.notes)
+        i + 1, q(r.date), q(r.sampleId),
+        dk(r.pre), dk(r.soak), dk(getRD(r)), dk(r.post),
+        q(r.sersStartTime || ""), q(r.sersEndTime || r.endTime || ""), dk(r.meas), q(r.notes)
       ].join(sep));
     });
     triggerDownload(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `SERS_Log_${state.room}_${fmtDate(nowMs())}.csv`);
@@ -1200,10 +1212,10 @@
   function exportXLSX() {
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
-      "Nr", "Dato", "Start", "Slut", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "t_meas (s)", "Noter"
+      "Nr", "Dato", "Prøve-ID",
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "SERS start", "SERS slut", "SERS varighed (s)", "Noter"
     ];
-    const colWidths = [5, 12, 10, 10, 18, 12, 12, 14, 12, 12, 26];
+    const colWidths = [5, 12, 18, 12, 12, 14, 12, 12, 12, 16, 26];
     const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
     const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
     const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
@@ -1213,19 +1225,20 @@
     state.logs.forEach((r, idx) => {
       const rn = idx + 2;
       rowsXml += `<row r="${rn}">` + [
-        numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.startTime), strC(`D${rn}`, r.endTime),
-        strC(`E${rn}`, r.sampleId), numC(`F${rn}`, r.pre), numC(`G${rn}`, r.soak), numC(`H${rn}`, getRD(r)),
-        numC(`I${rn}`, r.post), numC(`J${rn}`, r.meas), strC(`K${rn}`, r.notes)
+        numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.sampleId),
+        numC(`D${rn}`, r.pre), numC(`E${rn}`, r.soak), numC(`F${rn}`, getRD(r)), numC(`G${rn}`, r.post),
+        strC(`H${rn}`, r.sersStartTime || ""), strC(`I${rn}`, r.sersEndTime || r.endTime || ""),
+        numC(`J${rn}`, r.meas), strC(`K${rn}`, r.notes)
       ].join("") + `</row>`;
     });
 
     const last = state.logs.length + 1;
     const meanR = last + 2, sdR = last + 3;
-    const tCols = ["F", "G", "H", "I", "J"];
-    rowsXml += `<row r="${meanR}">` + strC(`E${meanR}`, "Gennemsnit", 3) +
+    const tCols = ["D", "E", "F", "G", "J"];
+    rowsXml += `<row r="${meanR}">` + strC(`C${meanR}`, "Gennemsnit", 3) +
       tCols.map(c => fmlC(`${c}${meanR}`, `AVERAGE(${c}2:${c}${last})`, 4)).join("") + `</row>`;
     if (state.logs.length >= 2) {
-      rowsXml += `<row r="${sdR}">` + strC(`E${sdR}`, "Std. afv. (SD)", 3) +
+      rowsXml += `<row r="${sdR}">` + strC(`C${sdR}`, "Std. afv. (SD)", 3) +
         tCols.map(c => fmlC(`${c}${sdR}`, `STDEV(${c}2:${c}${last})`, 4)).join("") + `</row>`;
     }
 
