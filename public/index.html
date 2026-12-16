@@ -419,6 +419,46 @@
     transition: opacity 0.2s; z-index: 999;
   }
   .toast.show { opacity: 1; }
+
+  /* Floating Subway Surfers Focus Mode widget */
+  .subway-widget {
+    position: fixed;
+    bottom: 14px;
+    right: 14px;
+    width: 190px;
+    background: #0f172a;
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(15,23,42,0.35);
+    z-index: 900;
+  }
+  .subway-widget.hidden { display: none; }
+  .subway-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .subway-head button {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 0.95rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 3px;
+  }
+  .subway-head button:hover { color: #fff; }
+  .subway-body {
+    width: 100%;
+    background: #000;
+    line-height: 0;
+  }
 </style>
 </head>
 <body>
@@ -444,6 +484,7 @@
       </div>
       <button id="soundToggle" class="toggle-btn active" type="button">🔔 Lyd: TIL</button>
       <button id="testChimeBtn" class="toggle-btn" type="button" title="Hør overdragelseslyden og aktivér lyd i browseren">🔊 Test lyd</button>
+      <button id="subwayToggle" class="toggle-btn active" type="button" title="Vis/skjul Subway Surfers under 20 min soak">🚇 Subway</button>
     </div>
   </header>
 
@@ -532,6 +573,19 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="subway-widget" id="subwayWidget">
+  <div class="subway-head">
+    <span>🚇 20 min soak focus</span>
+    <button type="button" id="subwayCloseBtn" title="Skjul">&times;</button>
+  </div>
+  <div class="subway-body">
+    <div class="tenor-gif-embed" data-postid="8833923" data-share-method="host" data-aspect-ratio="0.5625" data-width="100%">
+      <a href="https://tenor.com/view/subway-surfers-gif-8833923">Subway Surfers GIF</a>
+    </div>
+  </div>
+</div>
+<script type="text/javascript" async src="https://tenor.com/embed.js"></script>
 
 <script>
 (() => {
@@ -1567,6 +1621,18 @@
     playHandoffChime(true);
     showToast("🔊 Overdragelseslyd aktiveret — klar til at ringe når Carl afleverer!");
   });
+
+  function setSubwayVisible(show) {
+    $("subwayWidget").classList.toggle("hidden", !show);
+    $("subwayToggle").classList.toggle("active", show);
+    try { localStorage.setItem("aau_p5_subway_v1", show ? "1" : "0"); } catch (_) {}
+  }
+  const savedSubway = localStorage.getItem("aau_p5_subway_v1");
+  setSubwayVisible(savedSubway !== "0");
+  $("subwayToggle").addEventListener("click", () => {
+    setSubwayVisible($("subwayWidget").classList.contains("hidden"));
+  });
+  $("subwayCloseBtn").addEventListener("click", () => setSubwayVisible(false));
 
   $("startNewBtn").addEventListener("click", startNewSample);
   $("exportXlsxBtn").addEventListener("click", exportXLSX);
