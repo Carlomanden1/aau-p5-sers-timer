@@ -326,7 +326,7 @@
   .badge-carl { background: var(--carl-bg); color: var(--carl-dark); border: 1px solid #bfdbfe; }
   .badge-magnus { background: var(--magnus-bg); color: var(--magnus-dark); border: 1px solid #ddd6fe; }
 
-  .mini-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .mini-steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .ms {
     border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 3px;
     text-align: center; background: #f8fafc; font-size: 0.7rem;
@@ -475,7 +475,7 @@
 
     <section class="station station-magnus" id="stationMagnus">
       <div class="station-header">
-        <span>🔬 Magnus' station — 1) Start SERS &rarr; 2) Afslut SERS</span>
+        <span>🔬 Magnus' station — 15 punkter &rarr; Mapping</span>
         <span class="station-count" id="magnusCount">0 aktive</span>
       </div>
       <div class="station-body" id="magnusBody"></div>
@@ -518,8 +518,10 @@
         <thead>
           <tr>
             <th>#</th><th>Dato</th><th>Prøve-ID</th>
-            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th>
-            <th>t_post (s)</th><th>SERS start</th><th>SERS slut</th><th>SERS (s)</th><th>Noter</th><th></th>
+            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th><th>t_post (s)</th>
+            <th>15-pkt start</th><th>15-pkt slut</th><th>15-pkt (s)</th>
+            <th>Map start</th><th>Map slut</th><th>Map (s)</th>
+            <th>Noter</th><th></th>
           </tr>
         </thead>
         <tbody id="logBody"></tbody>
@@ -554,22 +556,32 @@
     },
     {
       key: "post", owner: "magnus", short: "t_post", label: "Trin 6: Post-soak (t_post)",
-      hint: "Prøven er klar hos Magnus — hold hvidlyslampe slukket indtil fokusering.",
-      btn: "▶ 1. Start SERS-måling", btnSub: "Stopper t_post, logger SERS-starttidspunkt og starter måle-ur", btnClass: "btn-magnus"
+      hint: "Start altid med de 15 tilfældige punkter (primære data) mens prøven er frisk! Hold hvidlyslampe slukket indtil fokus.",
+      btn: "▶ 1. Start 15 punkter", btnSub: "Stopper t_post, logger 15-pkt starttidspunkt og starter måle-ur", btnClass: "btn-magnus"
     },
     {
-      key: "meas", owner: "magnus", short: "SERS", label: "Trin 7: SERS-måling i gang",
-      hint: "Friske punkter — mål aldrig 2× i samme punkt. Tryk når SERS-målingen er færdig.",
-      btn: "✓ 2. Afslut SERS-måling & Gem", btnSub: "Logger SERS-sluttidspunkt + varighed og gemmer prøven i tabellen", btnClass: "btn-finish"
+      key: "sers15", owner: "magnus", short: "15-pkt", label: "Trin 7: 15 tilfældige punkter i gang",
+      hint: "Mål 15 friske punkter (aldrig 2× samme punkt). Tryk når de 15 punkter er færdige.",
+      btn: "✓ 2. Afslut 15 punkter", btnSub: "Logger 15-pkt sluttidspunkt + varighed og gør klar til mapping", btnClass: "btn-magnus"
+    },
+    {
+      key: "preMap", owner: "magnus", short: "Klar map", label: "Trin 8: Opsætning til Mapping",
+      hint: "Indstil mapping-området i ro og mag — tryk når selve Raman-mappingen starter.",
+      btn: "▶ 3. Start Mapping", btnSub: "Logger Map-starttidspunkt og starter mapping-ur", btnClass: "btn-magnus"
+    },
+    {
+      key: "mapping", owner: "magnus", short: "Mapping", label: "Trin 9: Mapping i gang",
+      hint: "Raman-mapping kører. Tryk når mappingen er helt færdig.",
+      btn: "✓ 4. Afslut Mapping & Gem prøve", btnSub: "Logger Map-sluttidspunkt + varighed og gemmer hele prøven i tabellen", btnClass: "btn-finish"
     }
   ];
 
   const PRESET_SAMPLES = [
     "Ag 30 nm",
     "Au 10 nm",
-    "Ag 30 nm Au 10 nm",
-    "Ag 30 nm TiO 10 nm Au 10 nm",
-    "Ag 30 nm TiO 10 nm",
+    "30/10",
+    "30/TiO₂/10",
+    "30/TiO₂",
     "Ag 40 nm"
   ];
 
@@ -919,12 +931,13 @@
     run.recorded[st.key] = Math.max(0, elapsed);
 
     if (run.stageIdx < STAGES.length - 1) {
+      if (st.key === "sers15") run.sers15EndMs = now;
       run.stageIdx += 1;
       run.stageStartMs = now;
-      if (STAGES[run.stageIdx]?.key === "meas") {
-        run.sersStartMs = now;
-      }
-      const handedToMagnus = STAGES[run.stageIdx]?.key === "post";
+      const nextKey = STAGES[run.stageIdx]?.key;
+      if (nextKey === "sers15") run.sers15StartMs = now;
+      if (nextKey === "mapping") run.mapStartMs = now;
+      const handedToMagnus = nextKey === "post";
       if (handedToMagnus) knownMagnusUids.add(run.uid);
       playBeep(1);
       lastActiveFp = "";
@@ -933,36 +946,54 @@
       postCloud({ action: "upsert_active", run });
       if (handedToMagnus) {
         showToast(`🚀 ${run.sampleId} sendt live til Magnus (t_post løber!)`);
-      } else if (STAGES[run.stageIdx]?.key === "meas") {
-        showToast(`🔬 SERS-måling startet på ${run.sampleId} kl. ${fmtTime(now)}`);
+      } else if (nextKey === "sers15") {
+        showToast(`🔬 15 punkter startet på ${run.sampleId} kl. ${fmtTime(now)}`);
+      } else if (nextKey === "preMap") {
+        showToast(`✓ 15 punkter afsluttet — klar til Mapping på ${run.sampleId}`);
+      } else if (nextKey === "mapping") {
+        showToast(`🗺️ Mapping startet på ${run.sampleId} kl. ${fmtTime(now)}`);
       }
     } else {
-      const sersStartMs = run.sersStartMs || run.stageStartMs;
-      const entry = {
-        id: now,
-        date: fmtDate(run.runStartMs),
-        startTime: fmtTime(run.runStartMs),
-        sersStartTime: fmtTime(sersStartMs),
-        sersEndTime: fmtTime(now),
-        endTime: fmtTime(now),
-        sampleId: run.sampleId,
-        pre: run.recorded.pre ?? 0,
-        soak: run.recorded.soak ?? 0,
-        rinseDry: run.recorded.rinseDry ?? 0,
-        post: run.recorded.post ?? 0,
-        meas: run.recorded.meas ?? 0,
-        notes: run.notes || ""
-      };
-      state.logs.push(entry);
-      state.active.splice(idx, 1);
-      playBeep(3);
-      lastActiveFp = "";
-      lastLogsFp = "";
-      renderBoard();
-      renderLogs();
-      postCloud({ action: "complete_sample", uid: run.uid, entry });
-      showToast(`✓ ${run.sampleId} gemt i fælles Excel-log`);
+      finishAndSaveSample(idx, now, false);
     }
+  }
+
+  function finishAndSaveSample(idx, now, skippedMapping = false) {
+    const run = state.active[idx];
+    if (!run) return;
+    const entry = {
+      id: now,
+      date: fmtDate(run.runStartMs),
+      startTime: fmtTime(run.runStartMs),
+      sers15StartTime: run.sers15StartMs ? fmtTime(run.sers15StartMs) : "",
+      sers15EndTime: run.sers15EndMs ? fmtTime(run.sers15EndMs) : "",
+      mapStartTime: skippedMapping ? "" : (run.mapStartMs ? fmtTime(run.mapStartMs) : ""),
+      mapEndTime: skippedMapping ? "" : fmtTime(now),
+      endTime: fmtTime(now),
+      sampleId: run.sampleId,
+      pre: run.recorded.pre ?? 0,
+      soak: run.recorded.soak ?? 0,
+      rinseDry: run.recorded.rinseDry ?? 0,
+      post: run.recorded.post ?? 0,
+      sers15: run.recorded.sers15 ?? 0,
+      mapping: skippedMapping ? 0 : (run.recorded.mapping ?? 0),
+      notes: run.notes || ""
+    };
+    state.logs.push(entry);
+    state.active.splice(idx, 1);
+    playBeep(3);
+    lastActiveFp = "";
+    lastLogsFp = "";
+    renderBoard();
+    renderLogs();
+    postCloud({ action: "complete_sample", uid: run.uid, entry });
+    showToast(`✓ ${run.sampleId} gemt i fælles Excel-log`);
+  }
+
+  function skipMappingAndSave(uid) {
+    const idx = state.active.findIndex(r => r.uid === uid);
+    if (idx === -1) return;
+    finishAndSaveSample(idx, nowMs(), true);
   }
 
   function undoSample(uid) {
@@ -1021,6 +1052,10 @@
     const noteField = isMagnus ? `
       <input class="sc-note-input" type="text" data-uid="${run.uid}" data-field="notes" value="${escHtml(run.notes)}" placeholder="Noter (valgfrit, f.eks. 20 pkt grid)">` : "";
 
+    const skipMapBtn = st.key === "preMap"
+      ? `<button type="button" class="mini-btn" data-act="skipmap" data-uid="${run.uid}" style="border-color:#86efac;color:#166534;background:#f0fdf4;">Spring mapping over &amp; Gem</button>`
+      : "";
+
     return `
       <div class="sample-card" id="card_${run.uid}">
         <div class="sc-top">
@@ -1042,7 +1077,10 @@
           <small>${st.btnSub}</small>
         </button>
         <div class="sc-footer">
-          <button type="button" class="mini-btn" data-act="undo" data-uid="${run.uid}" ${(!run.history || run.history.length === 0) ? "disabled" : ""}>&larr; Fortryd</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="mini-btn" data-act="undo" data-uid="${run.uid}" ${(!run.history || run.history.length === 0) ? "disabled" : ""}>&larr; Fortryd</button>
+            ${skipMapBtn}
+          </div>
           <button type="button" class="mini-btn danger" data-act="del" data-uid="${run.uid}">Annullér</button>
         </div>
       </div>`;
@@ -1085,6 +1123,7 @@
         if (act === "next") advanceSample(uid);
         else if (act === "undo") undoSample(uid);
         else if (act === "del") deleteActiveSample(uid);
+        else if (act === "skipmap") skipMappingAndSave(uid);
       });
     });
 
@@ -1150,8 +1189,16 @@
         if (tgtEl) tgtEl.innerHTML = `Dyp 5–10 s &rarr; N₂-tør 15–20 s<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
         if (cardEl) cardEl.className = "sample-card";
+      } else if (st.key === "sers15") {
+        const startLbl = run.sers15StartMs ? `15-pkt startet kl. ${fmtTime(run.sers15StartMs)}` : "15 punkter aktiv";
+        if (tgtEl) tgtEl.innerHTML = `${startLbl}<br>Total: ${fmtMMSS(total)}`;
+        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
+      } else if (st.key === "preMap") {
+        if (tgtEl) tgtEl.innerHTML = `Gør klar til Mapping<br>Total: ${fmtMMSS(total)}`;
+        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
+        if (cardEl) cardEl.className = "sample-card";
       } else {
-        const startLbl = run.sersStartMs ? `Startet kl. ${fmtTime(run.sersStartMs)}` : "SERS-måling aktiv";
+        const startLbl = run.mapStartMs ? `Mapping startet kl. ${fmtTime(run.mapStartMs)}` : "Mapping aktiv";
         if (tgtEl) tgtEl.innerHTML = `${startLbl}<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
       }
@@ -1164,11 +1211,13 @@
     $("logCount").textContent = state.logs.length;
 
     if (state.logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="15" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
       return;
     }
 
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
+    const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
+    const getMap = r => Number(r.mapping || 0);
 
     let html = "";
     state.logs.forEach((r, i) => {
@@ -1180,16 +1229,19 @@
         <td class="num">${Number(r.soak || 0).toFixed(1)}</td>
         <td class="num">${getRD(r).toFixed(1)}</td>
         <td class="num">${Number(r.post || 0).toFixed(1)}</td>
-        <td class="num">${escHtml(r.sersStartTime || "—")}</td>
-        <td class="num">${escHtml(r.sersEndTime || r.endTime || "—")}</td>
-        <td class="num">${Number(r.meas || 0).toFixed(1)}</td>
+        <td class="num">${escHtml(r.sers15StartTime || r.sersStartTime || "—")}</td>
+        <td class="num">${escHtml(r.sers15EndTime || r.sersEndTime || "—")}</td>
+        <td class="num">${get15(r).toFixed(1)}</td>
+        <td class="num">${escHtml(r.mapStartTime || "—")}</td>
+        <td class="num">${escHtml(r.mapEndTime || "—")}</td>
+        <td class="num">${getMap(r).toFixed(1)}</td>
         <td><input class="cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
         <td><button class="del-row" data-del="${i}" title="Slet række">&times;</button></td>
       </tr>`;
     });
 
     if (state.logs.length >= 2) {
-      const valOf = (r, k) => (k === "rinseDry" ? getRD(r) : Number(r[k] || 0));
+      const valOf = (r, k) => k === "rinseDry" ? getRD(r) : k === "sers15" ? get15(r) : k === "mapping" ? getMap(r) : Number(r[k] || 0);
       const avg = k => state.logs.reduce((a, b) => a + valOf(b, k), 0) / state.logs.length;
       const sd = k => {
         const m = avg(k);
@@ -1202,7 +1254,9 @@
         <td class="num">${avg("rinseDry").toFixed(1)} &plusmn; ${sd("rinseDry").toFixed(1)}</td>
         <td class="num">${avg("post").toFixed(1)} &plusmn; ${sd("post").toFixed(1)}</td>
         <td colspan="2"></td>
-        <td class="num">${avg("meas").toFixed(1)} &plusmn; ${sd("meas").toFixed(1)}</td>
+        <td class="num">${avg("sers15").toFixed(1)} &plusmn; ${sd("sers15").toFixed(1)}</td>
+        <td colspan="2"></td>
+        <td class="num">${avg("mapping").toFixed(1)} &plusmn; ${sd("mapping").toFixed(1)}</td>
         <td colspan="2"></td>
       </tr>`;
     }
@@ -1248,18 +1302,23 @@
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
       "Nr", "Dato", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "SERS start", "SERS slut", "SERS varighed (s)", "Noter"
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)",
+      "15-pkt start", "15-pkt slut", "15-pkt (s)",
+      "Map start", "Map slut", "Map (s)", "Noter"
     ];
     const sep = ";";
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const dk = n => String(Number(n || 0).toFixed(1)).replace(".", ",");
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
+    const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
+    const getMap = r => Number(r.mapping || 0);
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
       lines.push([
         i + 1, q(r.date), q(r.sampleId),
         dk(r.pre), dk(r.soak), dk(getRD(r)), dk(r.post),
-        q(r.sersStartTime || ""), q(r.sersEndTime || r.endTime || ""), dk(r.meas), q(r.notes)
+        q(r.sers15StartTime || r.sersStartTime || ""), q(r.sers15EndTime || r.sersEndTime || ""), dk(get15(r)),
+        q(r.mapStartTime || ""), q(r.mapEndTime || ""), dk(getMap(r)), q(r.notes)
       ].join(sep));
     });
     triggerDownload(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `SERS_Log_${state.room}_${fmtDate(nowMs())}.csv`);
@@ -1316,13 +1375,17 @@
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
       "Nr", "Dato", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)", "SERS start", "SERS slut", "SERS varighed (s)", "Noter"
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)",
+      "15-pkt start", "15-pkt slut", "15-pkt (s)",
+      "Map start", "Map slut", "Map (s)", "Noter"
     ];
-    const colWidths = [5, 12, 18, 12, 12, 14, 12, 12, 12, 16, 26];
+    const colWidths = [5, 12, 16, 11, 11, 13, 11, 12, 12, 12, 12, 12, 12, 26];
     const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
     const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
     const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
+    const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
+    const getMap = r => Number(r.mapping || 0);
 
     let rowsXml = `<row r="1">` + headers.map((h, i) => strC(`${colLetter(i + 1)}1`, h, 1)).join("") + `</row>`;
     state.logs.forEach((r, idx) => {
@@ -1330,14 +1393,15 @@
       rowsXml += `<row r="${rn}">` + [
         numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.sampleId),
         numC(`D${rn}`, r.pre), numC(`E${rn}`, r.soak), numC(`F${rn}`, getRD(r)), numC(`G${rn}`, r.post),
-        strC(`H${rn}`, r.sersStartTime || ""), strC(`I${rn}`, r.sersEndTime || r.endTime || ""),
-        numC(`J${rn}`, r.meas), strC(`K${rn}`, r.notes)
+        strC(`H${rn}`, r.sers15StartTime || r.sersStartTime || ""), strC(`I${rn}`, r.sers15EndTime || r.sersEndTime || ""), numC(`J${rn}`, get15(r)),
+        strC(`K${rn}`, r.mapStartTime || ""), strC(`L${rn}`, r.mapEndTime || ""), numC(`M${rn}`, getMap(r)),
+        strC(`N${rn}`, r.notes)
       ].join("") + `</row>`;
     });
 
     const last = state.logs.length + 1;
     const meanR = last + 2, sdR = last + 3;
-    const tCols = ["D", "E", "F", "G", "J"];
+    const tCols = ["D", "E", "F", "G", "J", "M"];
     rowsXml += `<row r="${meanR}">` + strC(`C${meanR}`, "Gennemsnit", 3) +
       tCols.map(c => fmlC(`${c}${meanR}`, `AVERAGE(${c}2:${c}${last})`, 4)).join("") + `</row>`;
     if (state.logs.length >= 2) {
