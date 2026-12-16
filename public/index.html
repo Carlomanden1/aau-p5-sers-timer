@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SERS Live Tidstagning — Carl (Soak) &amp; Magnus (SERS)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --navy: #1e3a5f;
+    --carl: #2563eb;
+    --carl-dark: #1d4ed8;
+    --carl-bg: #eff6ff;
+    --magnus: #7c3aed;
+    --magnus-dark: #6d28d9;
+    --magnus-bg: #f5f3ff;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.42;
+    padding: 14px;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.2px; }
+  header p { font-size: 0.83rem; color: #cbd5e1; margin-top: 2px; }
+  .header-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.24);
+    color: #fff;
+  }
+  .sync-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #94a3b8; display: inline-block;
+  }
+  .sync-pill.live .sync-dot { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .sync-pill.saving .sync-dot { background: #facc15; }
+  .sync-pill.error .sync-dot { background: #ef4444; }
+
+  .room-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 7px;
+    padding: 3px 6px 3px 9px;
+    font-size: 0.8rem;
+  }
+  .room-bar input {
+    width: 94px;
+    background: rgba(255,255,255,0.92);
+    color: var(--text);
+    border: none;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .room-bar button {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .room-bar button:hover { background: #7dd3fc; }
+
+  .pill-switch {
+    display: inline-flex;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .pill-switch button {
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill-switch button.active { background: #fff; color: var(--navy); }
+  .toggle-btn {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .toggle-btn.active { background: #16a34a; border-color: #22c55e; }
+  .share-btn {
+    background: #7c3aed;
+    color: #fff;
+    border: 1px solid #a78bfa;
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .share-btn:hover { background: #6d28d9; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+  }
+  .card-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 9px;
+  }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+  .field input {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.87rem;
+    color: var(--text);
+    background: #fff;
+  }
+  .field input:focus { outline: 2px solid #93c5fd; border-color: var(--carl); }
+
+  .launch-bar {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .launch-left { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .start-btn {
+    background: var(--carl);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(37,99,235,0.25);
+  }
+  .start-btn:hover { background: var(--carl-dark); }
+
+  /* Two-station parallel board */
+  .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .board.single-col { grid-template-columns: 1fr; }
+  @media (max-width: 900px) { .board { grid-template-columns: 1fr; } }
+
+  .station {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .station-header {
+    padding: 11px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.94rem;
+  }
+  .station-carl .station-header { background: var(--carl); }
+  .station-magnus .station-header { background: var(--magnus); }
+  .station-count {
+    background: rgba(255,255,255,0.22);
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.79rem;
+  }
+  .station-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 150px;
+  }
+  .station-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.86rem;
+    padding: 32px 14px;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  /* Active Sample Card */
+  .sample-card {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .sample-card.status-target { border-color: var(--green); background: #f0fdf4; }
+  .sample-card.status-over { border-color: var(--amber); background: #fffbeb; }
+
+  .sc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sc-title { font-size: 1.05rem; font-weight: 800; color: var(--navy); }
+  .sc-badge { font-size: 0.76rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+  .badge-carl { background: var(--carl-bg); color: var(--carl-dark); border: 1px solid #bfdbfe; }
+  .badge-magnus { background: var(--magnus-bg); color: var(--magnus-dark); border: 1px solid #ddd6fe; }
+
+  .mini-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .ms {
+    border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 3px;
+    text-align: center; background: #f8fafc; font-size: 0.7rem;
+  }
+  .ms .ms-lbl { font-weight: 700; color: var(--muted); }
+  .ms .ms-val { font-family: ui-monospace, Menlo, monospace; color: var(--muted); margin-top: 1px; }
+  .ms.active { border-color: var(--carl); background: #dbeafe; }
+  .ms.active.is-magnus { border-color: var(--magnus); background: #ede9fe; }
+  .ms.active .ms-lbl, .ms.active .ms-val { color: var(--text); font-weight: 700; }
+  .ms.done { border-color: #86efac; background: #dcfce7; }
+  .ms.done .ms-lbl, .ms.done .ms-val { color: #166534; font-weight: 700; }
+
+  .sc-clock-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  }
+  .sc-clock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 2.35rem; font-weight: 800; letter-spacing: -1px; line-height: 1;
+  }
+  .sc-target {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.83rem; color: var(--muted); text-align: right;
+  }
+  .sc-hint { font-size: 0.81rem; color: #475569; }
+  .progress-track { width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: var(--carl); transition: width 0.15s linear, background 0.2s; }
+  .progress-bar.is-magnus { background: var(--magnus); }
+  .progress-bar.at-target { background: var(--green); }
+  .progress-bar.over-target { background: var(--amber); }
+
+  .sc-main-btn {
+    width: 100%; border: none; border-radius: 9px; padding: 13px 14px;
+    color: #fff; font-size: 1.02rem; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: transform 0.08s ease, filter 0.12s;
+  }
+  .sc-main-btn:active { transform: scale(0.985); }
+  .sc-main-btn:hover { filter: brightness(0.93); }
+  .sc-main-btn.btn-carl { background: var(--carl); }
+  .sc-main-btn.btn-handoff { background: #0f766e; }
+  .sc-main-btn.btn-magnus { background: var(--magnus); }
+  .sc-main-btn.btn-finish { background: var(--green); }
+  .sc-main-btn small { font-size: 0.77rem; font-weight: 500; opacity: 0.92; }
+
+  .sc-inline-inputs { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
+  .sc-inline-inputs input {
+    padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.82rem;
+  }
+  .sc-footer { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .mini-btn {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  .mini-btn:hover { background: #f1f5f9; }
+  .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .mini-btn.danger { color: var(--red); border-color: #fecaca; }
+  .mini-btn.danger:hover { background: var(--red-bg); }
+
+  details { border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 9px 14px; }
+  summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; color: var(--navy); }
+  .targets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 9px; }
+  .sop-list { margin-top: 8px; margin-left: 18px; font-size: 0.84rem; color: #334155; }
+  .sop-list li { margin-bottom: 3px; }
+
+  .table-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .exp-btn { padding: 7px 12px; border-radius: 7px; border: none; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .exp-xlsx { background: #15803d; color: #fff; }
+  .exp-xlsx:hover { background: #166534; }
+  .exp-csv { background: var(--navy); color: #fff; }
+  .exp-csv:hover { background: #152a45; }
+  .exp-clear { background: #fff; color: var(--red); border: 1px solid #fecaca; }
+  .exp-clear:hover { background: var(--red-bg); }
+
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
+  th, td { border: 1px solid #e2e8f0; padding: 5px 7px; text-align: left; }
+  th { background: #f1f5f9; color: var(--navy); font-weight: 700; }
+  td.num { font-family: ui-monospace, Menlo, monospace; text-align: right; }
+  td input.cell-edit { width: 78px; padding: 2px 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.78rem; }
+  td input.cell-note { width: 135px; }
+  .del-row { background: none; border: none; color: var(--red); cursor: pointer; font-weight: 700; font-size: 0.9rem; padding: 1px 5px; }
+  .summary-row td { background: #eff6ff; font-weight: 700; color: var(--navy); }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff;
+    padding: 10px 15px; border-radius: 8px; font-size: 0.86rem; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>SERS Live Tidstagning — Carl (Soak) &amp; Magnus (SERS)</h1>
+      <p>Automatisk live-synk på tværs af computere og netværk &bull; Ét tryk pr. fase &bull; Direkte Excel-eksport (.xlsx)</p>
+    </div>
+    <div class="header-controls">
+      <div id="syncPill" class="sync-pill"><span class="sync-dot"></span><span id="syncText">Forbinder...</span></div>
+      <div class="room-bar" title="Alle med samme rumkode synkroniserer live">
+        <span>Rum:</span>
+        <input id="roomInput" type="text" value="aau-p5" aria-label="Rumkode">
+        <button id="roomApplyBtn" type="button">Skift</button>
+      </div>
+      <button id="shareMagnusBtn" class="share-btn" type="button">🔗 Kopiér link til Magnus</button>
+      <div class="pill-switch" id="viewSwitch">
+        <button type="button" data-view="both" class="active">Begge</button>
+        <button type="button" data-view="carl">Carl</button>
+        <button type="button" data-view="magnus">Magnus</button>
+      </div>
+      <button id="soundToggle" class="toggle-btn active" type="button">🔔 Lyd: TIL</button>
+    </div>
+  </header>
+
+  <!-- Shared session settings + launch new sample -->
+  <section class="card">
+    <div class="card-title">
+      <span>Fælles sessionsdata (synkroniseres automatisk mellem Carl &amp; Magnus)</span>
+    </div>
+    <div class="meta-grid" style="margin-bottom:12px;">
+      <div class="field"><label for="soakOp">Soak-operatør</label><input id="soakOp" type="text" value="Carl"></div>
+      <div class="field"><label for="sersOp">SERS-operatør</label><input id="sersOp" type="text" value="Magnus"></div>
+      <div class="field"><label for="r6gBatch">R6G-batch / konc.</label><input id="r6gBatch" type="text" value="1 µM R6G"></div>
+      <div class="field"><label for="tempC">Temp (&deg;C)</label><input id="tempC" type="text" placeholder="21.5"></div>
+      <div class="field"><label for="rhPct">RH (%)</label><input id="rhPct" type="text" placeholder="45"></div>
+      <div class="field"><label for="laserPower">Effekt (&mu;W)</label><input id="laserPower" type="text" value="22.25"></div>
+      <div class="field"><label for="siBefore">Si 520 cm⁻¹ før</label><input id="siBefore" type="text" placeholder="pos / int"></div>
+    </div>
+
+    <div class="launch-bar" id="carlLaunchBar">
+      <div class="launch-left">
+        <div class="field" style="min-width:190px;">
+          <label for="nextSampleId">Næste Prøve-ID</label>
+          <input id="nextSampleId" type="text" value="Prøve_1" placeholder="f.eks. Ag30_Au5_1">
+        </div>
+        <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start ny prøve</button>
+      </div>
+      <div style="font-size:0.8rem; color:var(--muted);">
+        Når Carl trykker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op på Magnus' skærm inden for 1–2 sek.
+      </div>
+    </div>
+  </section>
+
+  <!-- Two-station live parallel board -->
+  <div class="board" id="board">
+    <section class="station station-carl" id="stationCarl">
+      <div class="station-header">
+        <span>🧪 Carls station — Vakuum, Soak, Skyl &amp; N₂-tørring</span>
+        <span class="station-count" id="carlCount">0 aktive</span>
+      </div>
+      <div class="station-body" id="carlBody"></div>
+    </section>
+
+    <section class="station station-magnus" id="stationMagnus">
+      <div class="station-header">
+        <span>🔬 Magnus' station — Post-soak (t_post) &amp; SERS-måling</span>
+        <span class="station-count" id="magnusCount">0 aktive</span>
+      </div>
+      <div class="station-body" id="magnusBody"></div>
+    </section>
+  </div>
+
+  <!-- Targets + SOP quick reference -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px;">
+    <details>
+      <summary>⚙️ Tilpas måltider (sekunder — synkroniseres i rummet)</summary>
+      <div class="targets-grid">
+        <div class="field"><label for="tgt_pre">Mål t_pre (s)</label><input id="tgt_pre" type="number" min="1" value="120"></div>
+        <div class="field"><label for="tgt_soak">Mål Soak (s)</label><input id="tgt_soak" type="number" min="1" value="1200"></div>
+        <div class="field"><label for="tgt_rinse">Mål Skylning (s)</label><input id="tgt_rinse" type="number" min="1" value="8"></div>
+        <div class="field"><label for="tgt_dry">Mål N₂-tørring (s)</label><input id="tgt_dry" type="number" min="1" value="15"></div>
+        <div class="field"><label for="tgt_post">Mål t_post (s)</label><input id="tgt_post" type="number" min="1" value="300"></div>
+      </div>
+    </details>
+    <details>
+      <summary>📋 Hurtig SOP-huskeliste</summary>
+      <ul class="sop-list">
+        <li><strong>Før start:</strong> R6G-flasken i <strong>alufolie</strong>, frisk skyllebad pr. prøve, Si 520 cm⁻¹ kalibrering.</li>
+        <li><strong>Trin 4 (Skylning):</strong> 5–10 s roligt dyp i rent opløsningsmiddel (ingen ultralyd/sprøjteflaske).</li>
+        <li><strong>Trin 5 (N₂-tørring):</strong> Tør straks ved ~45&deg;, ~5–10 cm (15–20 s — ingen lufttørring).</li>
+        <li><strong>Trin 6–7 (Magnus):</strong> Hold hvidlyslampe slukket indtil fokusering; mål <strong>aldrig 2&times; i samme punkt</strong>.</li>
+      </ul>
+    </details>
+  </div>
+
+  <!-- Completed Samples Log Table -->
+  <section class="card">
+    <div class="card-title">
+      <span>Fælles færdigloggede prøver (<span id="logCount">0</span>)</span>
+      <div class="table-actions">
+        <button id="exportXlsxBtn" class="exp-btn exp-xlsx" type="button">⬇ Download Excel (.xlsx)</button>
+        <button id="exportCsvBtn" class="exp-btn exp-csv" type="button">⬇ Download CSV (Dansk Excel)</button>
+        <button id="clearLogBtn" class="exp-btn exp-clear" type="button">Ryd alle logs i rummet</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Dato</th><th>Start</th><th>Prøve-ID</th><th>Soak</th><th>SERS</th>
+            <th>R6G-batch</th><th>T (&deg;C)</th><th>RH%</th><th>Effekt (&mu;W)</th>
+            <th>Si før</th><th>Si efter</th>
+            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl (s)</th><th>N₂-tør (s)</th>
+            <th>t_post (s)</th><th>Måling (s)</th><th>Noter</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const IS_CLOUD = location.protocol === "http:" || location.protocol === "https:";
+  const POLL_MS = 1500;
+  const LOCAL_PREF_KEY = "aau_p5_sers_prefs_v3";
+
+  const STAGES = [
+    {
+      key: "pre", owner: "carl", short: "t_pre", label: "Trin 1–2: Pre-soak (t_pre)",
+      hint: "Fjern støv med ren N₂ (5–10 s). Hold lufttiden før soaking fast.",
+      btn: "Læg i R6G → Start Soak", btnSub: "Stopper t_pre og starter 20 min soaking", btnClass: "btn-carl"
+    },
+    {
+      key: "soak", owner: "carl", short: "Soak", label: "Trin 3: Soak i R6G",
+      hint: "NC-siden opad, konstant lys uden direkte sol (evt. alufolie).",
+      btn: "Tag op → Start Skylning", btnSub: "Stopper Soak og starter 5–10 s roligt skyllebad", btnClass: "btn-carl"
+    },
+    {
+      key: "rinse", owner: "carl", short: "Skyl", label: "Trin 4: Skånsom skylning",
+      hint: "5–10 s roligt dyp i frisk rent opløsningsmiddel (ingen ultralyd).",
+      btn: "Op af skyl → Start N₂-tørring", btnSub: "Stopper skylning og starter øjeblikkelig N₂-tørring", btnClass: "btn-carl"
+    },
+    {
+      key: "dry", owner: "carl", short: "N₂-tør", label: "Trin 5: N₂-tørring",
+      hint: "Blæs straks helt tør ved ~45°, ~5–10 cm (15–20 s). Ingen lufttørring.",
+      btn: "Tør → Aflevér til Magnus (Start t_post)", btnSub: "Sender automatisk prøven live til Magnus' skærm", btnClass: "btn-handoff"
+    },
+    {
+      key: "post", owner: "magnus", short: "t_post", label: "Trin 6: Post-soak (t_post)",
+      hint: "Prøven er klar hos Magnus — hold hvidlyslampe slukket indtil fokusering.",
+      btn: "▶ Magnus: Start SERS-måling", btnSub: "Stopper t_post og logger SERS-målevarigheden", btnClass: "btn-magnus"
+    },
+    {
+      key: "meas", owner: "magnus", short: "Måling", label: "Trin 7: SERS-måling i gang",
+      hint: "Friske punkter (aldrig 2× samme punkt). Slut med Si 520 cm⁻¹ tjek.",
+      btn: "✓ Magnus: Afslut SERS & Gem prøve", btnSub: "Gemmer hele prøvens tidslog i den fælles tabel", btnClass: "btn-finish"
+    }
+  ];
+
+  const DEFAULT_TARGETS = { pre: 120, soak: 1200, rinse: 8, dry: 15, post: 300 };
+  const DEFAULT_SESSION = {
+    soakOp: "Carl", sersOp: "Magnus", r6gBatch: "1 µM R6G",
+    tempC: "", rhPct: "", laserPower: "22.25", siBefore: "", nextSampleId: "Prøve_1",
+    targets: { ...DEFAULT_TARGETS }
+  };
+
+  let state = {
+    room: "aau-p5",
+    view: "both",
+    soundEnabled: true,
+    session: structuredClone(DEFAULT_SESSION),
+    active: [],
+    logs: []
+  };
+
+  let clockOffsetMs = 0;       // serverNowMs - Date.now()
+  let mutationSeq = 0;         // increments on any local write; prevents stale GET overwrites
+  let inFlightWrites = 0;
+  let lastActiveFp = "";
+  let lastLogsFp = "";
+  let initialPollDone = false;
+  let knownMagnusUids = new Set();
+  let sessionSaveTimer = null;
+  let activeEditTimers = {};
+
+  const $ = id => document.getElementById(id);
+  const nowMs = () => Math.round(Date.now() + clockOffsetMs);
+
+  function sanitizeRoom(raw) {
+    const c = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    return c.length >= 2 && c.length <= 48 ? c : "aau-p5";
+  }
+
+  function loadLocalPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(LOCAL_PREF_KEY) || "{}");
+      if (p.room) state.room = sanitizeRoom(p.room);
+      if (p.view) state.view = p.view;
+      if (typeof p.soundEnabled === "boolean") state.soundEnabled = p.soundEnabled;
+    } catch (_) {}
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("room")) state.room = sanitizeRoom(params.get("room"));
+    if (["both", "carl", "magnus"].includes(params.get("view"))) state.view = params.get("view");
+  }
+
+  function saveLocalPrefs() {
+    try {
+      localStorage.setItem(LOCAL_PREF_KEY, JSON.stringify({
+        room: state.room, view: state.view, soundEnabled: state.soundEnabled
+      }));
+      localStorage.setItem(`aau_p5_cache_${state.room}`, JSON.stringify({
+        session: state.session, active: state.active, logs: state.logs
+      }));
+    } catch (_) {}
+  }
+
+  function loadRoomCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(`aau_p5_cache_${state.room}`) || "null");
+      if (!c) return;
+      if (c.session) state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, targets: { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } };
+      if (Array.isArray(c.active)) state.active = c.active;
+      if (Array.isArray(c.logs)) state.logs = c.logs;
+    } catch (_) {}
+  }
+
+  function setSyncStatus(mode, text) {
+    const pill = $("syncPill");
+    pill.className = "sync-pill " + mode;
+    $("syncText").textContent = text;
+  }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  function playBeep(times = 2) {
+    if (!state.soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      for (let i = 0; i < times; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = i === times - 1 ? 880 : 660;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.22 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.22 + 0.17);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.22);
+        osc.stop(ctx.currentTime + i * 0.22 + 0.18);
+      }
+    } catch (_) {}
+  }
+
+  function fmtMMSS(sec, tenth = false) {
+    if (sec == null || isNaN(sec)) return "—";
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = s - m * 60;
+    const w = Math.floor(r);
+    const t = Math.floor((r - w) * 10);
+    const base = `${String(m).padStart(2, "0")}:${String(w).padStart(2, "0")}`;
+    return tenth ? `${base}.${t}` : base;
+  }
+  function fmtDate(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function fmtTime(ms) {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+  }
+  function nextSampleName(curr) {
+    const m = String(curr || "").match(/^(.*?)(\d+)$/);
+    if (m) return m[1] + (parseInt(m[2], 10) + 1);
+    return curr ? `${curr}_2` : "Prøve_1";
+  }
+  function escHtml(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* ==================== Cloud API ==================== */
+  async function postCloud(body) {
+    saveLocalPrefs();
+    if (!IS_CLOUD) {
+      setSyncStatus("live", "Lokal tilstand");
+      return;
+    }
+    mutationSeq += 1;
+    inFlightWrites += 1;
+    setSyncStatus("saving", "Gemmer...");
+    try {
+      const res = await fetch("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ room: state.room, ...body })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.serverNowMs) clockOffsetMs = data.serverNowMs - Date.now();
+      setSyncStatus("live", `Live synk (${state.room})`);
+    } catch (e) {
+      console.warn("Cloud write error:", e);
+      setSyncStatus("error", "Offline / fejl — prøver igen");
+    } finally {
+      inFlightWrites = Math.max(0, inFlightWrites - 1);
+    }
+  }
+
+  async function pollCloud(forceRender = false) {
+    if (!IS_CLOUD) {
+      setSyncStatus("live", "Lokal tilstand");
+      return;
+    }
+    if (document.hidden && !forceRender) return;
+    if (inFlightWrites > 0) return;
+    const seqAtStart = mutationSeq;
+    const roomAtStart = state.room;
+    try {
+      const res = await fetch(`/api/sync?room=${encodeURIComponent(roomAtStart)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (seqAtStart !== mutationSeq || roomAtStart !== state.room) return; // stale response
+
+      if (data.serverNowMs) {
+        const measuredOffset = data.serverNowMs - Date.now();
+        clockOffsetMs = initialPollDone ? Math.round(clockOffsetMs * 0.7 + measuredOffset * 0.3) : measuredOffset;
+      }
+
+      // Sync session fields (never clobber currently focused input!)
+      if (data.session && typeof data.session === "object") {
+        const mergedTargets = { ...DEFAULT_TARGETS, ...(data.session.targets || {}) };
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targets: mergedTargets };
+        syncSessionInputsFromState();
+      }
+
+      // Detect newly arrived handoffs to Magnus
+      const serverActive = Array.isArray(data.active) ? data.active : [];
+      const currentMagnusStage4 = new Set(serverActive.filter(r => r.stageIdx === 4).map(r => r.uid));
+      if (initialPollDone) {
+        serverActive.forEach(r => {
+          if (r.stageIdx === 4 && !knownMagnusUids.has(r.uid)) {
+            if (state.view === "magnus" || state.view === "both") {
+              playBeep(2);
+              showToast(`🔬 Ny prøve fra ${r.soakOp || "Carl"}: ${r.sampleId} (t_post løber!)`);
+            }
+          }
+        });
+      }
+      knownMagnusUids = currentMagnusStage4;
+
+      // Preserve local beep state & any actively focused inline field values
+      const localBeepMap = new Map(state.active.map(r => [r.uid, r.beepedStage]));
+      const activeFocused = document.activeElement;
+      const focusedUid = activeFocused?.dataset?.uid;
+      const focusedField = activeFocused?.dataset?.field;
+      const focusedVal = focusedUid ? activeFocused.value : null;
+
+      state.active = serverActive.map(r => ({
+        ...r,
+        beepedStage: localBeepMap.has(r.uid) ? localBeepMap.get(r.uid) : (r.beepedStage ?? -1),
+        ...(focusedUid === r.uid && focusedField ? { [focusedField]: focusedVal } : {})
+      }));
+
+      // Preserve focused log table cell
+      const focusedLogIdx = activeFocused?.dataset?.idx;
+      const focusedLogField = activeFocused?.dataset?.field;
+      const focusedLogVal = focusedLogIdx != null ? activeFocused.value : null;
+
+      state.logs = Array.isArray(data.logs) ? data.logs : [];
+      if (focusedLogIdx != null && focusedLogField && state.logs[Number(focusedLogIdx)]) {
+        state.logs[Number(focusedLogIdx)][focusedLogField] = focusedLogVal;
+      }
+
+      const nextActiveFp = JSON.stringify(state.active.map(r => [r.uid, r.stageIdx, r.stageStartMs, r.recorded, r.history?.length || 0, r.siAfter, r.notes]));
+      const nextLogsFp = JSON.stringify(state.logs);
+
+      if (forceRender || nextActiveFp !== lastActiveFp) {
+        lastActiveFp = nextActiveFp;
+        if (!focusedUid) renderBoard();
+      }
+      if (forceRender || nextLogsFp !== lastLogsFp) {
+        lastLogsFp = nextLogsFp;
+        if (focusedLogIdx == null) renderLogs();
+      }
+
+      initialPollDone = true;
+      saveLocalPrefs();
+      setSyncStatus("live", `Live synk (${state.room})`);
+      tick();
+    } catch (e) {
+      console.warn("Poll error:", e);
+      setSyncStatus("error", "Forbindelsesfejl — genprøver");
+    }
+  }
+
+  function scheduleSessionSave() {
+    clearTimeout(sessionSaveTimer);
+    sessionSaveTimer = setTimeout(() => {
+      postCloud({ action: "save_session", session: state.session });
+    }, 450);
+  }
+
+  function syncSessionInputsFromState() {
+    const focused = document.activeElement;
+    ["soakOp", "sersOp", "r6gBatch", "tempC", "rhPct", "laserPower", "siBefore", "nextSampleId"].forEach(k => {
+      const el = $(k);
+      if (el && el !== focused) el.value = state.session[k] ?? "";
+    });
+    Object.keys(DEFAULT_TARGETS).forEach(k => {
+      const el = $("tgt_" + k);
+      if (el && el !== focused) el.value = state.session.targets[k] ?? DEFAULT_TARGETS[k];
+    });
+  }
+
+  /* ==================== Sample Run Actions ==================== */
+  function startNewSample() {
+    const now = nowMs();
+    const sid = state.session.nextSampleId.trim() || `Prøve_${state.logs.length + state.active.length + 1}`;
+    const run = {
+      uid: `r_${now}_${Math.floor(Math.random() * 10000)}`,
+      sampleId: sid,
+      soakOp: state.session.soakOp.trim() || "Carl",
+      sersOp: state.session.sersOp.trim() || "Magnus",
+      r6gBatch: state.session.r6gBatch.trim(),
+      tempC: state.session.tempC.trim(),
+      rhPct: state.session.rhPct.trim(),
+      laserPower: state.session.laserPower.trim(),
+      siBefore: state.session.siBefore.trim(),
+      siAfter: "",
+      notes: "",
+      stageIdx: 0,
+      runStartMs: now,
+      stageStartMs: now,
+      recorded: {},
+      history: [],
+      beepedStage: -1,
+      lastClickMs: Date.now()
+    };
+    state.active.push(run);
+    state.session.nextSampleId = nextSampleName(sid);
+    $("nextSampleId").value = state.session.nextSampleId;
+
+    playBeep(1);
+    lastActiveFp = "";
+    renderBoard();
+    tick();
+    postCloud({ action: "upsert_active", run, session: state.session });
+    showToast(`Startede ${sid} (t_pre løber)`);
+  }
+
+  function advanceSample(uid) {
+    const idx = state.active.findIndex(r => r.uid === uid);
+    if (idx === -1) return;
+    const run = state.active[idx];
+    if (Date.now() - (run.lastClickMs || 0) < 350) return;
+    run.lastClickMs = Date.now();
+
+    const now = nowMs();
+    run.history = run.history || [];
+    run.history.push({
+      stageIdx: run.stageIdx,
+      stageStartMs: run.stageStartMs,
+      recorded: { ...run.recorded },
+      beepedStage: run.beepedStage
+    });
+
+    const st = STAGES[run.stageIdx];
+    const elapsed = Math.round(((now - run.stageStartMs) / 1000) * 10) / 10;
+    run.recorded[st.key] = Math.max(0, elapsed);
+
+    if (run.stageIdx < STAGES.length - 1) {
+      run.stageIdx += 1;
+      run.stageStartMs = now;
+      if (run.stageIdx === 4) knownMagnusUids.add(run.uid);
+      playBeep(1);
+      lastActiveFp = "";
+      renderBoard();
+      tick();
+      postCloud({ action: "upsert_active", run });
+      if (run.stageIdx === 4) {
+        showToast(`🚀 ${run.sampleId} sendt live til Magnus (t_post løber!)`);
+      }
+    } else {
+      const entry = {
+        id: now,
+        date: fmtDate(run.runStartMs),
+        startTime: fmtTime(run.runStartMs),
+        endTime: fmtTime(now),
+        sampleId: run.sampleId,
+        soakOp: run.soakOp,
+        sersOp: run.sersOp,
+        r6gBatch: run.r6gBatch,
+        tempC: run.tempC,
+        rhPct: run.rhPct,
+        laserPower: run.laserPower,
+        siBefore: run.siBefore,
+        siAfter: run.siAfter || "",
+        pre: run.recorded.pre ?? 0,
+        soak: run.recorded.soak ?? 0,
+        rinse: run.recorded.rinse ?? 0,
+        dry: run.recorded.dry ?? 0,
+        post: run.recorded.post ?? 0,
+        meas: run.recorded.meas ?? 0,
+        notes: run.notes || ""
+      };
+      state.logs.push(entry);
+      state.active.splice(idx, 1);
+      playBeep(3);
+      lastActiveFp = "";
+      lastLogsFp = "";
+      renderBoard();
+      renderLogs();
+      postCloud({ action: "complete_sample", uid: run.uid, entry });
+      showToast(`✓ ${run.sampleId} gemt i fælles Excel-log`);
+    }
+  }
+
+  function undoSample(uid) {
+    const run = state.active.find(r => r.uid === uid);
+    if (!run || !run.history || run.history.length === 0) return;
+    const prev = run.history.pop();
+    run.stageIdx = prev.stageIdx;
+    run.stageStartMs = prev.stageStartMs;
+    run.recorded = prev.recorded;
+    run.beepedStage = prev.beepedStage;
+    lastActiveFp = "";
+    renderBoard();
+    tick();
+    postCloud({ action: "upsert_active", run });
+  }
+
+  function deleteActiveSample(uid) {
+    const idx = state.active.findIndex(r => r.uid === uid);
+    if (idx === -1) return;
+    if (!confirm(`Annullér og slet aktiv prøve "${state.active[idx].sampleId}" for begge stationer?`)) return;
+    state.active.splice(idx, 1);
+    lastActiveFp = "";
+    renderBoard();
+    postCloud({ action: "delete_active", uid });
+  }
+
+  /* ==================== Rendering ==================== */
+  function syncView() {
+    const board = $("board");
+    $("stationCarl").style.display = state.view === "magnus" ? "none" : "";
+    $("stationMagnus").style.display = state.view === "carl" ? "none" : "";
+    $("carlLaunchBar").style.display = state.view === "magnus" ? "none" : "";
+    board.classList.toggle("single-col", state.view !== "both");
+    $("viewSwitch").querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", b.dataset.view === state.view);
+    });
+    renderBoard();
+    tick();
+  }
+
+  function buildSampleCardHTML(run) {
+    const st = STAGES[run.stageIdx];
+    const isMagnus = st.owner === "magnus";
+
+    const miniStepsHtml = STAGES.map((s, i) => {
+      let cls = "ms";
+      if (i === run.stageIdx) cls += " active" + (s.owner === "magnus" ? " is-magnus" : "");
+      else if (run.recorded?.[s.key] != null) cls += " done";
+
+      let val = "—";
+      if (i === run.stageIdx) val = fmtMMSS((nowMs() - run.stageStartMs) / 1000);
+      else if (run.recorded?.[s.key] != null) val = `${Number(run.recorded[s.key]).toFixed(0)}s`;
+      return `<div class="${cls}"><div class="ms-lbl">${s.short}</div><div class="ms-val" id="ms_${run.uid}_${s.key}">${val}</div></div>`;
+    }).join("");
+
+    const magnusInputs = isMagnus ? `
+      <div class="sc-inline-inputs">
+        <input type="text" data-uid="${run.uid}" data-field="siAfter" value="${escHtml(run.siAfter)}" placeholder="Si 520 cm⁻¹ efter">
+        <input type="text" data-uid="${run.uid}" data-field="notes" value="${escHtml(run.notes)}" placeholder="Noter (f.eks. 20 pkt grid)">
+      </div>` : "";
+
+    return `
+      <div class="sample-card" id="card_${run.uid}">
+        <div class="sc-top">
+          <span class="sc-title">${escHtml(run.sampleId)}</span>
+          <span class="sc-badge ${isMagnus ? "badge-magnus" : "badge-carl"}">${st.label}</span>
+        </div>
+        <div class="mini-steps">${miniStepsHtml}</div>
+        <div class="sc-clock-row">
+          <div class="sc-clock" id="clk_${run.uid}">00:00.0</div>
+          <div class="sc-target" id="tgt_${run.uid}">—</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar ${isMagnus ? "is-magnus" : ""}" id="bar_${run.uid}"></div>
+        </div>
+        <div class="sc-hint">${st.hint}</div>
+        ${magnusInputs}
+        <button type="button" class="sc-main-btn ${st.btnClass}" data-act="next" data-uid="${run.uid}">
+          <span>${st.btn}</span>
+          <small>${st.btnSub}</small>
+        </button>
+        <div class="sc-footer">
+          <button type="button" class="mini-btn" data-act="undo" data-uid="${run.uid}" ${(!run.history || run.history.length === 0) ? "disabled" : ""}>&larr; Fortryd</button>
+          <button type="button" class="mini-btn danger" data-act="del" data-uid="${run.uid}">Annullér</button>
+        </div>
+      </div>`;
+  }
+
+  function renderBoard() {
+    const carlRuns = state.active.filter(r => STAGES[r.stageIdx]?.owner === "carl");
+    const magnusRuns = state.active.filter(r => STAGES[r.stageIdx]?.owner === "magnus");
+
+    $("carlCount").textContent = `${carlRuns.length} aktive`;
+    $("magnusCount").textContent = `${magnusRuns.length} aktive`;
+
+    $("carlBody").innerHTML = carlRuns.length
+      ? carlRuns.map(buildSampleCardHTML).join("")
+      : `<div class="station-empty">Ingen prøver i soaking/prep.<br>Klik <strong>+ Carl: Åbn vakuum &rarr; Start ny prøve</strong> ovenfor.</div>`;
+
+    if (state.view === "carl" && magnusRuns.length > 0) {
+      $("carlBody").innerHTML += `
+        <div style="border-top:1px dashed #cbd5e1; padding-top:9px; margin-top:2px;">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--magnus-dark); margin-bottom:5px; text-transform:uppercase;">
+            Live status hos Magnus (${magnusRuns.length}):
+          </div>
+          ${magnusRuns.map(r => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border:1px solid #ddd6fe; background:var(--magnus-bg); border-radius:7px; margin-bottom:5px; font-size:0.83rem;">
+              <span><strong>${escHtml(r.sampleId)}</strong> &bull; ${STAGES[r.stageIdx].label}</span>
+              <strong data-clk="${r.uid}" style="font-family:ui-monospace,monospace;">00:00.0</strong>
+            </div>
+          `).join("")}
+        </div>`;
+    }
+
+    $("magnusBody").innerHTML = magnusRuns.length
+      ? magnusRuns.map(buildSampleCardHTML).join("")
+      : `<div class="station-empty">Afventer prøver fra Carl...<br>Så snart Carl klikker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op her med live <code>t_post</code>-ur.</div>`;
+
+    document.querySelectorAll("#board button[data-act]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const { act, uid } = btn.dataset;
+        if (act === "next") advanceSample(uid);
+        else if (act === "undo") undoSample(uid);
+        else if (act === "del") deleteActiveSample(uid);
+      });
+    });
+
+    document.querySelectorAll(".sc-inline-inputs input").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const uid = inp.dataset.uid;
+        const run = state.active.find(r => r.uid === uid);
+        if (!run) return;
+        run[inp.dataset.field] = inp.value;
+        clearTimeout(activeEditTimers[uid]);
+        activeEditTimers[uid] = setTimeout(() => {
+          postCloud({ action: "upsert_active", run });
+        }, 500);
+      });
+    });
+  }
+
+  function tick() {
+    const now = nowMs();
+    const targets = state.session.targets || DEFAULT_TARGETS;
+    state.active.forEach(run => {
+      const st = STAGES[run.stageIdx];
+      if (!st) return;
+      const elapsed = Math.max(0, (now - run.stageStartMs) / 1000);
+      const total = Math.max(0, (now - run.runStartMs) / 1000);
+
+      const clkEl = $(`clk_${run.uid}`);
+      const tgtEl = $(`tgt_${run.uid}`);
+      const barEl = $(`bar_${run.uid}`);
+      const cardEl = $(`card_${run.uid}`);
+      const msEl = $(`ms_${run.uid}_${st.key}`);
+
+      if (clkEl) clkEl.textContent = fmtMMSS(elapsed, true);
+      document.querySelectorAll(`[data-clk="${run.uid}"]`).forEach(el => { el.textContent = fmtMMSS(elapsed, true); });
+      if (msEl) msEl.textContent = fmtMMSS(elapsed);
+
+      const tgt = targets[st.key];
+      if (tgt && tgt > 0) {
+        const rem = tgt - elapsed;
+        const pct = Math.min(100, (elapsed / tgt) * 100);
+        if (barEl) barEl.style.width = `${pct}%`;
+
+        if (rem > 0) {
+          if (tgtEl) tgtEl.innerHTML = `Mål: ${fmtMMSS(tgt)} (rest ${fmtMMSS(rem)})<br>Total: ${fmtMMSS(total)}`;
+          if (barEl) barEl.className = `progress-bar ${st.owner === "magnus" ? "is-magnus" : ""}`;
+          if (cardEl) cardEl.className = "sample-card";
+        } else {
+          const over = -rem;
+          if (tgtEl) tgtEl.innerHTML = `<strong>✓ Mål nået (+${fmtMMSS(over)})</strong><br>Total: ${fmtMMSS(total)}`;
+          if (run.beepedStage !== run.stageIdx) {
+            run.beepedStage = run.stageIdx;
+            if (state.view === "both" || state.view === st.owner) playBeep(2);
+          }
+          if (over <= Math.max(10, tgt * 0.15)) {
+            if (barEl) barEl.className = "progress-bar at-target";
+            if (cardEl) cardEl.className = "sample-card status-target";
+          } else {
+            if (barEl) barEl.className = "progress-bar over-target";
+            if (cardEl) cardEl.className = "sample-card status-over";
+          }
+        }
+      } else {
+        if (tgtEl) tgtEl.innerHTML = `SERS-måling aktiv<br>Total: ${fmtMMSS(total)}`;
+        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
+      }
+    });
+  }
+
+  function renderLogs() {
+    const tbody = $("logBody");
+    $("logCount").textContent = state.logs.length;
+
+    if (state.logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="20" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      return;
+    }
+
+    let html = "";
+    state.logs.forEach((r, i) => {
+      html += `<tr>
+        <td>${i + 1}</td>
+        <td>${escHtml(r.date)}</td>
+        <td>${escHtml(r.startTime)}</td>
+        <td><strong>${escHtml(r.sampleId)}</strong></td>
+        <td>${escHtml(r.soakOp)}</td>
+        <td>${escHtml(r.sersOp)}</td>
+        <td>${escHtml(r.r6gBatch)}</td>
+        <td class="num">${escHtml(r.tempC)}</td>
+        <td class="num">${escHtml(r.rhPct)}</td>
+        <td class="num">${escHtml(r.laserPower)}</td>
+        <td>${escHtml(r.siBefore)}</td>
+        <td><input class="cell-edit" data-idx="${i}" data-field="siAfter" value="${escHtml(r.siAfter)}" placeholder="tilføj"></td>
+        <td class="num">${Number(r.pre || 0).toFixed(1)}</td>
+        <td class="num">${Number(r.soak || 0).toFixed(1)}</td>
+        <td class="num">${Number(r.rinse || 0).toFixed(1)}</td>
+        <td class="num">${Number(r.dry || 0).toFixed(1)}</td>
+        <td class="num">${Number(r.post || 0).toFixed(1)}</td>
+        <td class="num">${Number(r.meas || 0).toFixed(1)}</td>
+        <td><input class="cell-edit cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
+        <td><button class="del-row" data-del="${i}" title="Slet række">&times;</button></td>
+      </tr>`;
+    });
+
+    if (state.logs.length >= 2) {
+      const avg = k => state.logs.reduce((a, b) => a + Number(b[k] || 0), 0) / state.logs.length;
+      const sd = k => {
+        const m = avg(k);
+        return Math.sqrt(state.logs.reduce((a, b) => a + Math.pow(Number(b[k] || 0) - m, 2), 0) / (state.logs.length - 1));
+      };
+      html += `<tr class="summary-row">
+        <td colspan="12">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
+        <td class="num">${avg("pre").toFixed(1)} &plusmn; ${sd("pre").toFixed(1)}</td>
+        <td class="num">${avg("soak").toFixed(1)} &plusmn; ${sd("soak").toFixed(1)}</td>
+        <td class="num">${avg("rinse").toFixed(1)} &plusmn; ${sd("rinse").toFixed(1)}</td>
+        <td class="num">${avg("dry").toFixed(1)} &plusmn; ${sd("dry").toFixed(1)}</td>
+        <td class="num">${avg("post").toFixed(1)} &plusmn; ${sd("post").toFixed(1)}</td>
+        <td class="num">${avg("meas").toFixed(1)} &plusmn; ${sd("meas").toFixed(1)}</td>
+        <td colspan="2"></td>
+      </tr>`;
+    }
+
+    tbody.innerHTML = html;
+
+    tbody.querySelectorAll("input.cell-edit").forEach(inp => {
+      inp.addEventListener("change", e => {
+        const idx = Number(e.target.dataset.idx);
+        const entry = state.logs[idx];
+        if (!entry) return;
+        entry[e.target.dataset.field] = e.target.value;
+        lastLogsFp = "";
+        postCloud({ action: "update_log", entry });
+      });
+    });
+
+    tbody.querySelectorAll("button.del-row").forEach(btn => {
+      btn.addEventListener("click", e => {
+        const idx = Number(e.target.dataset.del);
+        const entry = state.logs[idx];
+        if (!entry) return;
+        if (confirm(`Slet række #${idx + 1} (${entry.sampleId}) fra den fælles log?`)) {
+          state.logs.splice(idx, 1);
+          lastLogsFp = "";
+          renderLogs();
+          postCloud({ action: "delete_log", id: entry.id });
+        }
+      });
+    });
+  }
+
+  /* ==================== CSV & Native .xlsx Export ==================== */
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+  }
+
+  function exportCSV() {
+    if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
+    const headers = [
+      "Nr", "Dato", "Start", "Slut", "Prøve-ID", "Soak-operatør", "SERS-operatør", "R6G-batch",
+      "Temp (C)", "RH (%)", "Effekt (uW)", "Si før", "Si efter",
+      "t_pre (s)", "t_soak (s)", "t_rinse (s)", "t_dry (s)", "t_post (s)", "t_meas (s)", "Noter"
+    ];
+    const sep = ";";
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const dk = n => String(Number(n || 0).toFixed(1)).replace(".", ",");
+    const lines = [headers.map(q).join(sep)];
+    state.logs.forEach((r, i) => {
+      lines.push([
+        i + 1, q(r.date), q(r.startTime), q(r.endTime), q(r.sampleId), q(r.soakOp), q(r.sersOp), q(r.r6gBatch),
+        q(r.tempC), q(r.rhPct), q(r.laserPower), q(r.siBefore), q(r.siAfter),
+        dk(r.pre), dk(r.soak), dk(r.rinse), dk(r.dry), dk(r.post), dk(r.meas), q(r.notes)
+      ].join(sep));
+    });
+    triggerDownload(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `SERS_Log_${state.room}_${fmtDate(nowMs())}.csv`);
+  }
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function makeZip(files) {
+    const enc = new TextEncoder();
+    const parts = [], central = [];
+    let offset = 0;
+    files.forEach(({ name, content }) => {
+      const nb = enc.encode(name), db = enc.encode(content);
+      const crc = crc32(db), len = db.length;
+      const lh = new ArrayBuffer(30), lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+      lv.setUint32(14, crc, true); lv.setUint32(18, len, true); lv.setUint32(22, len, true);
+      lv.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(lh), nb, db);
+
+      const ch = new ArrayBuffer(46), cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint32(16, crc, true); cv.setUint32(20, len, true);
+      cv.setUint32(24, len, true); cv.setUint16(28, nb.length, true); cv.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch), nb);
+      offset += 30 + nb.length + len;
+    });
+    const cSize = central.reduce((s, u) => s + u.length, 0);
+    const eocd = new ArrayBuffer(22), ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true); ev.setUint32(12, cSize, true); ev.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(eocd)], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+  }
+
+  function xmlEsc(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function colLetter(n) {
+    let s = "";
+    while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+
+  function exportXLSX() {
+    if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
+    const headers = [
+      "Nr", "Dato", "Start", "Slut", "Prøve-ID", "Soak-operatør", "SERS-operatør", "R6G-batch",
+      "Temp (°C)", "RH (%)", "Effekt (µW)", "Si før", "Si efter",
+      "t_pre (s)", "t_soak (s)", "t_rinse (s)", "t_dry (s)", "t_post (s)", "t_meas (s)", "Noter"
+    ];
+    const colWidths = [5, 12, 10, 10, 17, 13, 13, 15, 10, 9, 12, 13, 13, 11, 11, 11, 11, 11, 11, 24];
+    const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
+    const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
+    const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
+
+    let rowsXml = `<row r="1">` + headers.map((h, i) => strC(`${colLetter(i + 1)}1`, h, 1)).join("") + `</row>`;
+    state.logs.forEach((r, idx) => {
+      const rn = idx + 2;
+      rowsXml += `<row r="${rn}">` + [
+        numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.startTime), strC(`D${rn}`, r.endTime),
+        strC(`E${rn}`, r.sampleId), strC(`F${rn}`, r.soakOp), strC(`G${rn}`, r.sersOp), strC(`H${rn}`, r.r6gBatch),
+        strC(`I${rn}`, r.tempC), strC(`J${rn}`, r.rhPct), strC(`K${rn}`, r.laserPower), strC(`L${rn}`, r.siBefore),
+        strC(`M${rn}`, r.siAfter), numC(`N${rn}`, r.pre), numC(`O${rn}`, r.soak), numC(`P${rn}`, r.rinse),
+        numC(`Q${rn}`, r.dry), numC(`R${rn}`, r.post), numC(`S${rn}`, r.meas), strC(`T${rn}`, r.notes)
+      ].join("") + `</row>`;
+    });
+
+    const last = state.logs.length + 1;
+    const meanR = last + 2, sdR = last + 3;
+    const tCols = ["N", "O", "P", "Q", "R", "S"];
+    rowsXml += `<row r="${meanR}">` + strC(`E${meanR}`, "Gennemsnit", 3) +
+      tCols.map(c => fmlC(`${c}${meanR}`, `AVERAGE(${c}2:${c}${last})`, 4)).join("") + `</row>`;
+    if (state.logs.length >= 2) {
+      rowsXml += `<row r="${sdR}">` + strC(`E${sdR}`, "Std. afv. (SD)", 3) +
+        tCols.map(c => fmlC(`${c}${sdR}`, `STDEV(${c}2:${c}${last})`, 4)).join("") + `</row>`;
+    }
+
+    const colsXml = `<cols>` + colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("") + `</cols>`;
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${colsXml}<sheetData>${rowsXml}</sheetData></worksheet>`;
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1E3A5F"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E3A5F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFF6FF"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="2" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+    const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="SERS Log" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+    const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+    const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+    const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+
+    const blob = makeZip([
+      { name: "[Content_Types].xml", content: contentTypes },
+      { name: "_rels/.rels", content: rootRels },
+      { name: "xl/workbook.xml", content: workbookXml },
+      { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+      { name: "xl/styles.xml", content: stylesXml },
+      { name: "xl/worksheets/sheet1.xml", content: sheetXml }
+    ]);
+    triggerDownload(blob, `SERS_Log_${state.room}_${fmtDate(nowMs())}.xlsx`);
+  }
+
+  /* ==================== Init & Events ==================== */
+  loadLocalPrefs();
+  loadRoomCache();
+  $("roomInput").value = state.room;
+  syncSessionInputsFromState();
+
+  function updateUrlParams() {
+    if (!IS_CLOUD) return;
+    const url = new URL(location.href);
+    url.searchParams.set("room", state.room);
+    url.searchParams.set("view", state.view);
+    history.replaceState(null, "", url.toString());
+  }
+  updateUrlParams();
+
+  $("roomApplyBtn").addEventListener("click", () => {
+    const nextRoom = sanitizeRoom($("roomInput").value);
+    $("roomInput").value = nextRoom;
+    if (nextRoom === state.room) return;
+    state.room = nextRoom;
+    state.active = [];
+    state.logs = [];
+    state.session = structuredClone(DEFAULT_SESSION);
+    initialPollDone = false;
+    knownMagnusUids = new Set();
+    lastActiveFp = "";
+    lastLogsFp = "";
+    loadRoomCache();
+    syncSessionInputsFromState();
+    saveLocalPrefs();
+    updateUrlParams();
+    renderBoard();
+    renderLogs();
+    pollCloud(true);
+    showToast(`Skiftede til rum: ${nextRoom}`);
+  });
+
+  $("shareMagnusBtn").addEventListener("click", () => {
+    const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room)}&view=magnus`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl)
+        .then(() => showToast(`🔗 Link til Magnus kopieret (Rum: ${state.room})!`))
+        .catch(() => prompt("Send dette link til Magnus:", shareUrl));
+    } else {
+      prompt("Send dette link til Magnus:", shareUrl);
+    }
+  });
+
+  ["soakOp", "sersOp", "r6gBatch", "tempC", "rhPct", "laserPower", "siBefore", "nextSampleId"].forEach(k => {
+    const el = $(k);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      state.session[k] = el.value;
+      saveLocalPrefs();
+      scheduleSessionSave();
+    });
+  });
+
+  Object.keys(DEFAULT_TARGETS).forEach(k => {
+    const el = $("tgt_" + k);
+    if (!el) return;
+    el.addEventListener("change", () => {
+      const v = Math.max(1, parseInt(el.value, 10) || 1);
+      state.session.targets[k] = v;
+      el.value = v;
+      saveLocalPrefs();
+      scheduleSessionSave();
+      tick();
+    });
+  });
+
+  $("viewSwitch").querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.view = btn.dataset.view;
+      saveLocalPrefs();
+      updateUrlParams();
+      syncView();
+    });
+  });
+
+  function updateSoundBtn() {
+    const b = $("soundToggle");
+    b.textContent = state.soundEnabled ? "🔔 Lyd: TIL" : "🔕 Lyd: FRA";
+    b.classList.toggle("active", state.soundEnabled);
+  }
+  $("soundToggle").addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    updateSoundBtn();
+    if (state.soundEnabled) playBeep(1);
+    saveLocalPrefs();
+  });
+
+  $("startNewBtn").addEventListener("click", startNewSample);
+  $("exportXlsxBtn").addEventListener("click", exportXLSX);
+  $("exportCsvBtn").addEventListener("click", exportCSV);
+  $("clearLogBtn").addEventListener("click", () => {
+    if (state.logs.length === 0) return;
+    if (!confirm(`Slet alle loggede prøver i rummet "${state.room}"? (Husk at downloade Excel-filen først!)`)) return;
+    state.logs = [];
+    lastLogsFp = "";
+    renderLogs();
+    postCloud({ action: "clear_logs" });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) pollCloud(false);
+  });
+
+  updateSoundBtn();
+  syncView();
+  renderLogs();
+  pollCloud(true);
+  setInterval(() => pollCloud(false), POLL_MS);
+  setInterval(tick, 100);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "aau-p5-sers-timer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^11.0.0",
+    "@netlify/functions": "^6.0.0"
+  }
+}
