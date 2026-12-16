@@ -461,9 +461,40 @@
   }
   #subwayCanvas {
     width: 100%;
-    height: 290px;
+    height: 270px;
     display: block;
     cursor: pointer;
+  }
+  .subway-ctrl {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    padding: 5px;
+    background: #1e293b;
+  }
+  .subway-ctrl button {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 5px 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .subway-ctrl button:hover { background: #475569; }
+  .subway-ctrl button:active { background: #2563eb; }
+  .subway-mode-btn {
+    background: #334155 !important;
+    color: #e2e8f0 !important;
+    border-radius: 4px;
+    font-size: 0.68rem !important;
+    padding: 2px 6px !important;
+    margin-right: 4px;
+  }
+  .subway-mode-btn.playing {
+    background: #16a34a !important;
+    color: #fff !important;
   }
 </style>
 </head>
@@ -582,11 +613,19 @@
 
 <div class="subway-widget" id="subwayWidget">
   <div class="subway-head">
-    <span>🚇 20 min soak focus</span>
-    <button type="button" id="subwayCloseBtn" title="Skjul">&times;</button>
+    <span>🚇 Subway</span>
+    <div style="display:flex;align-items:center;">
+      <button type="button" id="subwayModeBtn" class="subway-mode-btn" title="Skift mellem Auto-pilot og Spil">🤖 Auto</button>
+      <button type="button" id="subwayCloseBtn" title="Skjul">&times;</button>
+    </div>
   </div>
   <div class="subway-body">
-    <canvas id="subwayCanvas" width="196" height="290" title="Auto-pilot Subway Surfers (klik for at hoppe!)"></canvas>
+    <canvas id="subwayCanvas" width="196" height="270" title="Brug ← ↑ → piletaster eller knapperne nedenfor!"></canvas>
+  </div>
+  <div class="subway-ctrl">
+    <button type="button" id="swLeft" aria-label="Venstre">&larr;</button>
+    <button type="button" id="swJump" aria-label="Hop">&uarr;</button>
+    <button type="button" id="swRight" aria-label="Højre">&rarr;</button>
   </div>
 </div>
 
@@ -1637,81 +1676,154 @@
   });
   $("subwayCloseBtn").addEventListener("click", () => setSubwayVisible(false));
 
-  // Built-in 60fps auto-pilot Subway Surfers 3-lane runner (zero external embed issues)
+  // Built-in 60fps Subway Surfers 3-lane runner (Auto-pilot OR Playable with ← ↑ →!)
   (() => {
     const cvs = $("subwayCanvas");
     if (!cvs) return;
     const ctx = cvs.getContext("2d");
     const W = cvs.width, H = cvs.height;
-    const horizon = 76;
+    const horizon = 72;
     let lane = 1, targetLane = 1, jumpY = 0, jumpV = 0;
     let score = 0, coinsCount = 0, tickN = 0;
+    let bestScore = Number(localStorage.getItem("aau_p5_subway_best") || 0);
+    let manualMode = false;
+    let gameOver = false;
+
     const trainColors = [
       { body: "#ef4444", roof: "#fca5a5", stripe: "#fef08a" },
       { body: "#2563eb", roof: "#93c5fd", stripe: "#ffffff" },
       { body: "#16a34a", roof: "#86efac", stripe: "#fde047" },
       { body: "#f59e0b", roof: "#fde68a", stripe: "#ffffff" }
     ];
-    let trains = [
-      { lane: 0, z: 0.25, col: trainColors[0] },
-      { lane: 2, z: 0.65, col: trainColors[1] }
-    ];
-    let coins = [
-      { lane: 1, z: 0.2 }, { lane: 1, z: 0.35 }, { lane: 1, z: 0.5 },
-      { lane: 0, z: 0.72 }, { lane: 0, z: 0.85 }
-    ];
+    let trains = [];
+    let coins = [];
+
+    function resetGame() {
+      lane = 1; targetLane = 1; jumpY = 0; jumpV = 0;
+      score = 0; coinsCount = 0; tickN = 0; gameOver = false;
+      trains = [
+        { lane: 0, z: 0.18, col: trainColors[0] },
+        { lane: 2, z: 0.52, col: trainColors[1] }
+      ];
+      coins = [
+        { lane: 1, z: 0.2 }, { lane: 1, z: 0.34 }, { lane: 1, z: 0.48 }
+      ];
+    }
+    resetGame();
+
+    function setManual(on) {
+      manualMode = on;
+      const b = $("subwayModeBtn");
+      if (b) {
+        b.textContent = manualMode ? "🎮 Spil" : "🤖 Auto";
+        b.classList.toggle("playing", manualMode);
+      }
+      if (gameOver) resetGame();
+    }
+
+    function moveLeft() {
+      if (!manualMode) setManual(true);
+      if (gameOver) { resetGame(); return; }
+      targetLane = Math.max(0, targetLane - 1);
+    }
+    function moveRight() {
+      if (!manualMode) setManual(true);
+      if (gameOver) { resetGame(); return; }
+      targetLane = Math.min(2, targetLane + 1);
+    }
+    function doJump() {
+      if (!manualMode) setManual(true);
+      if (gameOver) { resetGame(); return; }
+      if (jumpY <= 0.1) jumpV = 10.2;
+    }
+
+    $("subwayModeBtn").addEventListener("click", () => {
+      setManual(!manualMode);
+      if (manualMode) resetGame();
+    });
+    $("swLeft").addEventListener("click", moveLeft);
+    $("swRight").addEventListener("click", moveRight);
+    $("swJump").addEventListener("click", doJump);
+    cvs.addEventListener("click", () => {
+      if (gameOver) resetGame();
+      else doJump();
+    });
+
+    document.addEventListener("keydown", e => {
+      if ($("subwayWidget").classList.contains("hidden")) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); moveLeft(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); moveRight(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); doJump(); }
+      else if (e.key === "Enter" && gameOver) { e.preventDefault(); resetGame(); }
+    });
 
     const projX = (ln, z) => W / 2 + (ln - 1) * (18 + z * 58);
     const projY = z => horizon + Math.pow(z, 1.55) * (H - horizon);
 
-    cvs.addEventListener("click", () => {
-      if (jumpY <= 0.1) jumpV = 9.5;
-    });
-
     function frame() {
       if (!$("subwayWidget").classList.contains("hidden")) {
-        tickN += 1;
-        score += 1;
+        if (!gameOver) {
+          tickN += 1;
+          score += 1;
+          const speed = Math.min(0.023, 0.0145 + score * 0.0000018);
 
-        // Move trains & coins forward
-        trains.forEach(t => { t.z += 0.015; });
-        trains = trains.filter(t => t.z < 1.18);
-        if (tickN % 38 === 0) {
-          const ln = Math.floor(Math.random() * 3);
-          const col = trainColors[Math.floor(Math.random() * trainColors.length)];
-          trains.push({ lane: ln, z: 0.02, col });
-        }
-
-        coins.forEach(c => {
-          c.z += 0.016;
-          if (c.z > 0.82 && c.z < 0.94 && Math.abs(c.lane - lane) < 0.45) {
-            c.collected = true;
-            coinsCount += 1;
+          trains.forEach(t => { t.z += speed; });
+          trains = trains.filter(t => t.z < 1.18);
+          const spawnEvery = Math.max(24, 38 - Math.floor(score / 400));
+          if (tickN % spawnEvery === 0) {
+            const ln = Math.floor(Math.random() * 3);
+            const col = trainColors[Math.floor(Math.random() * trainColors.length)];
+            trains.push({ lane: ln, z: 0.02, col });
           }
-        });
-        coins = coins.filter(c => !c.collected && c.z < 1.05);
-        if (tickN % 26 === 0) {
-          const ln = Math.floor(Math.random() * 3);
-          for (let k = 0; k < 3; k++) coins.push({ lane: ln, z: 0.03 + k * 0.08 });
-        }
 
-        // Auto-pilot dodge trains & chase coins
-        const danger = trains.find(t => t.lane === targetLane && t.z > 0.48 && t.z < 0.96);
-        if (danger) {
-          const safe = [0, 1, 2].filter(l => !trains.some(t => t.lane === l && t.z > 0.35 && t.z < 0.98));
-          if (safe.length) targetLane = safe[Math.floor(Math.random() * safe.length)];
-          else if (jumpY <= 0.1) jumpV = 9.5;
-        } else if (tickN % 28 === 0) {
-          const nearCoin = coins.find(c => c.z > 0.35 && c.z < 0.72);
-          if (nearCoin && !trains.some(t => t.lane === nearCoin.lane && t.z > 0.35 && t.z < 0.95)) {
-            targetLane = nearCoin.lane;
+          coins.forEach(c => {
+            c.z += speed + 0.001;
+            if (c.z > 0.82 && c.z < 0.94 && Math.abs(c.lane - lane) < 0.45 && jumpY < 26) {
+              c.collected = true;
+              coinsCount += 1;
+              score += 25;
+            }
+          });
+          coins = coins.filter(c => !c.collected && c.z < 1.05);
+          if (tickN % 26 === 0) {
+            const ln = Math.floor(Math.random() * 3);
+            for (let k = 0; k < 3; k++) coins.push({ lane: ln, z: 0.03 + k * 0.08 });
           }
-        }
-        lane += (targetLane - lane) * 0.24;
-        if (jumpY > 0 || jumpV > 0) {
-          jumpY += jumpV;
-          jumpV -= 0.75;
-          if (jumpY < 0) { jumpY = 0; jumpV = 0; }
+
+          if (!manualMode) {
+            const danger = trains.find(t => t.lane === targetLane && t.z > 0.48 && t.z < 0.96);
+            if (danger) {
+              const safe = [0, 1, 2].filter(l => !trains.some(t => t.lane === l && t.z > 0.35 && t.z < 0.98));
+              if (safe.length) targetLane = safe[Math.floor(Math.random() * safe.length)];
+              else if (jumpY <= 0.1) jumpV = 10.2;
+            } else if (tickN % 28 === 0) {
+              const nearCoin = coins.find(c => c.z > 0.35 && c.z < 0.72);
+              if (nearCoin && !trains.some(t => t.lane === nearCoin.lane && t.z > 0.35 && t.z < 0.95)) {
+                targetLane = nearCoin.lane;
+              }
+            }
+          }
+
+          lane += (targetLane - lane) * 0.28;
+          if (jumpY > 0 || jumpV > 0) {
+            jumpY += jumpV;
+            jumpV -= 0.75;
+            if (jumpY < 0) { jumpY = 0; jumpV = 0; }
+          }
+
+          // Collision check in manual mode
+          if (manualMode) {
+            const hit = trains.some(t => t.z > 0.83 && t.z < 0.94 && Math.abs(t.lane - lane) < 0.42 && jumpY < 24);
+            if (hit) {
+              gameOver = true;
+              if (score > bestScore) {
+                bestScore = score;
+                try { localStorage.setItem("aau_p5_subway_best", String(bestScore)); } catch (_) {}
+              }
+            }
+          }
         }
 
         // Sky gradient + city silhouette
@@ -1723,7 +1835,7 @@
 
         ctx.fillStyle = "#334155";
         [10, 34, 62, 108, 138, 165].forEach((bx, i) => {
-          const bh = 22 + (i % 3) * 14;
+          const bh = 20 + (i % 3) * 14;
           ctx.fillRect(bx, horizon - bh, 22, bh);
         });
 
@@ -1731,7 +1843,6 @@
         ctx.fillStyle = "#475569";
         ctx.fillRect(0, horizon, W, H - horizon);
 
-        // Moving sleepers
         const offset = (tickN * 0.045) % 0.12;
         for (let z = offset; z < 1; z += 0.12) {
           const y = projY(z);
@@ -1742,7 +1853,6 @@
           ctx.lineTo(projX(2.4, z), y);
           ctx.stroke();
         }
-        // Steel rails
         [-0.3, 0.3, 0.7, 1.3, 1.7, 2.3].forEach(r => {
           ctx.strokeStyle = "#cbd5e1";
           ctx.lineWidth = 1.6;
@@ -1752,7 +1862,6 @@
           ctx.stroke();
         });
 
-        // Draw coins (back to front)
         coins.slice().sort((a, b) => a.z - b.z).forEach(c => {
           const cx = projX(c.lane, c.z), cy = projY(c.z) - 4 - c.z * 10;
           const r = 2 + c.z * 6.5;
@@ -1766,11 +1875,10 @@
           ctx.stroke();
         });
 
-        // Draw trains (back to front)
         trains.slice().sort((a, b) => a.z - b.z).forEach(t => {
           const cx = projX(t.lane, t.z), botY = projY(t.z);
           const tw = 12 + t.z * 42;
-          const th = 14 + t.z * 48;
+          const th = 14 + t.z * 46;
           ctx.fillStyle = t.col.body;
           ctx.fillRect(cx - tw / 2, botY - th, tw, th);
           ctx.fillStyle = t.col.roof;
@@ -1786,28 +1894,22 @@
           ctx.fill();
         });
 
-        // Draw surfer character (Jake)
         const px = projX(lane, 0.88);
         const py = projY(0.88) - jumpY;
         const bob = Math.sin(tickN * 0.45) * 2.5;
-        // Shadow
         ctx.fillStyle = "rgba(15,23,42,0.45)";
         ctx.beginPath();
         ctx.ellipse(px, projY(0.88) + 2, 13, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Hoverboard
         ctx.fillStyle = "#ec4899";
         ctx.fillRect(px - 10, py - 4, 20, 4.5);
-        // Legs & jeans
         ctx.fillStyle = "#1d4ed8";
         ctx.fillRect(px - 6, py - 17 + bob * 0.4, 5, 13);
         ctx.fillRect(px + 1, py - 17 - bob * 0.4, 5, 13);
-        // Hoodie
         ctx.fillStyle = "#f8fafc";
         ctx.fillRect(px - 8, py - 32 + bob * 0.3, 16, 16);
         ctx.fillStyle = "#38bdf8";
         ctx.fillRect(px - 5, py - 30 + bob * 0.3, 10, 11);
-        // Head + red cap
         ctx.fillStyle = "#fed7aa";
         ctx.beginPath();
         ctx.arc(px, py - 38 + bob * 0.3, 6.5, 0, Math.PI * 2);
@@ -1818,14 +1920,33 @@
         ctx.fill();
         ctx.fillRect(px - 7, py - 41 + bob * 0.3, 16, 3);
 
-        // HUD Score & Coins
-        ctx.fillStyle = "rgba(15,23,42,0.72)";
+        // HUD
+        ctx.fillStyle = "rgba(15,23,42,0.75)";
         ctx.fillRect(6, 6, W - 12, 20);
         ctx.fillStyle = "#fff";
         ctx.font = "bold 10px ui-monospace, monospace";
         ctx.fillText(`SCORE ${String(score).padStart(5, "0")}`, 11, 19);
         ctx.fillStyle = "#facc15";
         ctx.fillText(`🪙 ${coinsCount}`, W - 46, 19);
+
+        if (gameOver) {
+          ctx.fillStyle = "rgba(15,23,42,0.78)";
+          ctx.fillRect(14, 96, W - 28, 92);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(14, 96, W - 28, 92);
+          ctx.fillStyle = "#f87171";
+          ctx.font = "bold 15px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("GAME OVER", W / 2, 121);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 11px ui-monospace, monospace";
+          ctx.fillText(`SCORE: ${score}  |  BEST: ${bestScore}`, W / 2, 143);
+          ctx.fillStyle = "#7dd3fc";
+          ctx.font = "11px -apple-system, sans-serif";
+          ctx.fillText("Klik eller tryk pil for ny runde", W / 2, 168);
+          ctx.textAlign = "left";
+        }
       }
       requestAnimationFrame(frame);
     }
