@@ -35,7 +35,7 @@
     padding: 14px;
   }
   .container {
-    max-width: 1280px;
+    max-width: 1240px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -169,18 +169,13 @@
     gap: 8px;
   }
 
-  .meta-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 9px;
-  }
   .field { display: flex; flex-direction: column; gap: 3px; }
   .field label { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
   .field input {
-    padding: 6px 8px;
+    padding: 7px 9px;
     border: 1px solid var(--border);
     border-radius: 6px;
-    font-size: 0.87rem;
+    font-size: 0.9rem;
     color: var(--text);
     background: #fff;
   }
@@ -188,7 +183,7 @@
 
   .launch-bar {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: flex-end;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -199,7 +194,7 @@
     color: #fff;
     border: none;
     border-radius: 8px;
-    padding: 10px 18px;
+    padding: 10px 20px;
     font-size: 0.96rem;
     font-weight: 700;
     cursor: pointer;
@@ -328,9 +323,12 @@
   .sc-main-btn.btn-finish { background: var(--green); }
   .sc-main-btn small { font-size: 0.77rem; font-weight: 500; opacity: 0.92; }
 
-  .sc-inline-inputs { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
-  .sc-inline-inputs input {
-    padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.82rem;
+  .sc-note-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.83rem;
   }
   .sc-footer { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   .mini-btn {
@@ -358,12 +356,11 @@
   .exp-clear:hover { background: var(--red-bg); }
 
   .table-wrap { overflow-x: auto; margin-top: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
-  th, td { border: 1px solid #e2e8f0; padding: 5px 7px; text-align: left; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; white-space: nowrap; }
+  th, td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
   th { background: #f1f5f9; color: var(--navy); font-weight: 700; }
   td.num { font-family: ui-monospace, Menlo, monospace; text-align: right; }
-  td input.cell-edit { width: 78px; padding: 2px 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.78rem; }
-  td input.cell-note { width: 135px; }
+  td input.cell-note { width: 180px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.8rem; }
   .del-row { background: none; border: none; color: var(--red); cursor: pointer; font-weight: 700; font-size: 0.9rem; padding: 1px 5px; }
   .summary-row td { background: #eff6ff; font-weight: 700; color: var(--navy); }
 
@@ -381,7 +378,7 @@
 <div class="container">
   <header>
     <div>
-      <h1>SERS Live Tidstagning — Carl (Soak) &amp; Magnus (SERS)</h1>
+      <h1>SERS Live Tidstagning — Carl &amp; Magnus</h1>
       <p>Automatisk live-synk på tværs af computere og netværk &bull; Ét tryk pr. fase &bull; Direkte Excel-eksport (.xlsx)</p>
     </div>
     <div class="header-controls">
@@ -401,30 +398,17 @@
     </div>
   </header>
 
-  <!-- Shared session settings + launch new sample -->
-  <section class="card">
-    <div class="card-title">
-      <span>Fælles sessionsdata (synkroniseres automatisk mellem Carl &amp; Magnus)</span>
-    </div>
-    <div class="meta-grid" style="margin-bottom:12px;">
-      <div class="field"><label for="soakOp">Soak-operatør</label><input id="soakOp" type="text" value="Carl"></div>
-      <div class="field"><label for="sersOp">SERS-operatør</label><input id="sersOp" type="text" value="Magnus"></div>
-      <div class="field"><label for="r6gBatch">R6G-batch / konc.</label><input id="r6gBatch" type="text" value="1 µM R6G"></div>
-      <div class="field"><label for="tempC">Temp (&deg;C)</label><input id="tempC" type="text" placeholder="21.5"></div>
-      <div class="field"><label for="rhPct">RH (%)</label><input id="rhPct" type="text" placeholder="45"></div>
-      <div class="field"><label for="laserPower">Effekt (&mu;W)</label><input id="laserPower" type="text" value="22.25"></div>
-      <div class="field"><label for="siBefore">Si 520 cm⁻¹ før</label><input id="siBefore" type="text" placeholder="pos / int"></div>
-    </div>
-
-    <div class="launch-bar" id="carlLaunchBar">
+  <!-- Launch new sample bar (hidden in Magnus-only view) -->
+  <section class="card" id="carlLaunchCard">
+    <div class="launch-bar">
       <div class="launch-left">
-        <div class="field" style="min-width:190px;">
+        <div class="field" style="min-width:210px;">
           <label for="nextSampleId">Næste Prøve-ID</label>
           <input id="nextSampleId" type="text" value="Prøve_1" placeholder="f.eks. Ag30_Au5_1">
         </div>
         <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start ny prøve</button>
       </div>
-      <div style="font-size:0.8rem; color:var(--muted);">
+      <div style="font-size:0.82rem; color:var(--muted);">
         Når Carl trykker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op på Magnus' skærm inden for 1–2 sek.
       </div>
     </div>
@@ -464,7 +448,7 @@
     <details>
       <summary>📋 Hurtig SOP-huskeliste</summary>
       <ul class="sop-list">
-        <li><strong>Før start:</strong> R6G-flasken i <strong>alufolie</strong>, frisk skyllebad pr. prøve, Si 520 cm⁻¹ kalibrering.</li>
+        <li><strong>Før start:</strong> R6G-flasken i <strong>alufolie</strong> og frisk skyllebad pr. prøve.</li>
         <li><strong>Trin 4 (Skylning):</strong> 5–10 s roligt dyp i rent opløsningsmiddel (ingen ultralyd/sprøjteflaske).</li>
         <li><strong>Trin 5 (N₂-tørring):</strong> Tør straks ved ~45&deg;, ~5–10 cm (15–20 s — ingen lufttørring).</li>
         <li><strong>Trin 6–7 (Magnus):</strong> Hold hvidlyslampe slukket indtil fokusering; mål <strong>aldrig 2&times; i samme punkt</strong>.</li>
@@ -486,9 +470,7 @@
       <table>
         <thead>
           <tr>
-            <th>#</th><th>Dato</th><th>Start</th><th>Prøve-ID</th><th>Soak</th><th>SERS</th>
-            <th>R6G-batch</th><th>T (&deg;C)</th><th>RH%</th><th>Effekt (&mu;W)</th>
-            <th>Si før</th><th>Si efter</th>
+            <th>#</th><th>Dato</th><th>Start</th><th>Prøve-ID</th>
             <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl (s)</th><th>N₂-tør (s)</th>
             <th>t_post (s)</th><th>Måling (s)</th><th>Noter</th><th></th>
           </tr>
@@ -505,7 +487,7 @@
 (() => {
   const IS_CLOUD = location.protocol === "http:" || location.protocol === "https:";
   const POLL_MS = 1500;
-  const LOCAL_PREF_KEY = "aau_p5_sers_prefs_v3";
+  const LOCAL_PREF_KEY = "aau_p5_sers_prefs_v4";
 
   const STAGES = [
     {
@@ -535,17 +517,13 @@
     },
     {
       key: "meas", owner: "magnus", short: "Måling", label: "Trin 7: SERS-måling i gang",
-      hint: "Friske punkter (aldrig 2× samme punkt). Slut med Si 520 cm⁻¹ tjek.",
+      hint: "Friske punkter — mål aldrig 2× i samme punkt.",
       btn: "✓ Magnus: Afslut SERS & Gem prøve", btnSub: "Gemmer hele prøvens tidslog i den fælles tabel", btnClass: "btn-finish"
     }
   ];
 
   const DEFAULT_TARGETS = { pre: 120, soak: 1200, rinse: 8, dry: 15, post: 300 };
-  const DEFAULT_SESSION = {
-    soakOp: "Carl", sersOp: "Magnus", r6gBatch: "1 µM R6G",
-    tempC: "", rhPct: "", laserPower: "22.25", siBefore: "", nextSampleId: "Prøve_1",
-    targets: { ...DEFAULT_TARGETS }
-  };
+  const DEFAULT_SESSION = { nextSampleId: "Prøve_1", targets: { ...DEFAULT_TARGETS } };
 
   let state = {
     room: "aau-p5",
@@ -556,8 +534,8 @@
     logs: []
   };
 
-  let clockOffsetMs = 0;       // serverNowMs - Date.now()
-  let mutationSeq = 0;         // increments on any local write; prevents stale GET overwrites
+  let clockOffsetMs = 0;
+  let mutationSeq = 0;
   let inFlightWrites = 0;
   let lastActiveFp = "";
   let lastLogsFp = "";
@@ -711,21 +689,19 @@
       const res = await fetch(`/api/sync?room=${encodeURIComponent(roomAtStart)}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (seqAtStart !== mutationSeq || roomAtStart !== state.room) return; // stale response
+      if (seqAtStart !== mutationSeq || roomAtStart !== state.room) return;
 
       if (data.serverNowMs) {
         const measuredOffset = data.serverNowMs - Date.now();
         clockOffsetMs = initialPollDone ? Math.round(clockOffsetMs * 0.7 + measuredOffset * 0.3) : measuredOffset;
       }
 
-      // Sync session fields (never clobber currently focused input!)
       if (data.session && typeof data.session === "object") {
         const mergedTargets = { ...DEFAULT_TARGETS, ...(data.session.targets || {}) };
         state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targets: mergedTargets };
         syncSessionInputsFromState();
       }
 
-      // Detect newly arrived handoffs to Magnus
       const serverActive = Array.isArray(data.active) ? data.active : [];
       const currentMagnusStage4 = new Set(serverActive.filter(r => r.stageIdx === 4).map(r => r.uid));
       if (initialPollDone) {
@@ -733,14 +709,13 @@
           if (r.stageIdx === 4 && !knownMagnusUids.has(r.uid)) {
             if (state.view === "magnus" || state.view === "both") {
               playBeep(2);
-              showToast(`🔬 Ny prøve fra ${r.soakOp || "Carl"}: ${r.sampleId} (t_post løber!)`);
+              showToast(`🔬 Ny prøve fra Carl: ${r.sampleId} (t_post løber!)`);
             }
           }
         });
       }
       knownMagnusUids = currentMagnusStage4;
 
-      // Preserve local beep state & any actively focused inline field values
       const localBeepMap = new Map(state.active.map(r => [r.uid, r.beepedStage]));
       const activeFocused = document.activeElement;
       const focusedUid = activeFocused?.dataset?.uid;
@@ -753,7 +728,6 @@
         ...(focusedUid === r.uid && focusedField ? { [focusedField]: focusedVal } : {})
       }));
 
-      // Preserve focused log table cell
       const focusedLogIdx = activeFocused?.dataset?.idx;
       const focusedLogField = activeFocused?.dataset?.field;
       const focusedLogVal = focusedLogIdx != null ? activeFocused.value : null;
@@ -763,7 +737,7 @@
         state.logs[Number(focusedLogIdx)][focusedLogField] = focusedLogVal;
       }
 
-      const nextActiveFp = JSON.stringify(state.active.map(r => [r.uid, r.stageIdx, r.stageStartMs, r.recorded, r.history?.length || 0, r.siAfter, r.notes]));
+      const nextActiveFp = JSON.stringify(state.active.map(r => [r.uid, r.stageIdx, r.stageStartMs, r.recorded, r.history?.length || 0, r.notes]));
       const nextLogsFp = JSON.stringify(state.logs);
 
       if (forceRender || nextActiveFp !== lastActiveFp) {
@@ -794,10 +768,8 @@
 
   function syncSessionInputsFromState() {
     const focused = document.activeElement;
-    ["soakOp", "sersOp", "r6gBatch", "tempC", "rhPct", "laserPower", "siBefore", "nextSampleId"].forEach(k => {
-      const el = $(k);
-      if (el && el !== focused) el.value = state.session[k] ?? "";
-    });
+    const ns = $("nextSampleId");
+    if (ns && ns !== focused) ns.value = state.session.nextSampleId ?? "Prøve_1";
     Object.keys(DEFAULT_TARGETS).forEach(k => {
       const el = $("tgt_" + k);
       if (el && el !== focused) el.value = state.session.targets[k] ?? DEFAULT_TARGETS[k];
@@ -807,18 +779,10 @@
   /* ==================== Sample Run Actions ==================== */
   function startNewSample() {
     const now = nowMs();
-    const sid = state.session.nextSampleId.trim() || `Prøve_${state.logs.length + state.active.length + 1}`;
+    const sid = (state.session.nextSampleId || "").trim() || `Prøve_${state.logs.length + state.active.length + 1}`;
     const run = {
       uid: `r_${now}_${Math.floor(Math.random() * 10000)}`,
       sampleId: sid,
-      soakOp: state.session.soakOp.trim() || "Carl",
-      sersOp: state.session.sersOp.trim() || "Magnus",
-      r6gBatch: state.session.r6gBatch.trim(),
-      tempC: state.session.tempC.trim(),
-      rhPct: state.session.rhPct.trim(),
-      laserPower: state.session.laserPower.trim(),
-      siBefore: state.session.siBefore.trim(),
-      siAfter: "",
       notes: "",
       stageIdx: 0,
       runStartMs: now,
@@ -879,14 +843,6 @@
         startTime: fmtTime(run.runStartMs),
         endTime: fmtTime(now),
         sampleId: run.sampleId,
-        soakOp: run.soakOp,
-        sersOp: run.sersOp,
-        r6gBatch: run.r6gBatch,
-        tempC: run.tempC,
-        rhPct: run.rhPct,
-        laserPower: run.laserPower,
-        siBefore: run.siBefore,
-        siAfter: run.siAfter || "",
         pre: run.recorded.pre ?? 0,
         soak: run.recorded.soak ?? 0,
         rinse: run.recorded.rinse ?? 0,
@@ -936,7 +892,7 @@
     const board = $("board");
     $("stationCarl").style.display = state.view === "magnus" ? "none" : "";
     $("stationMagnus").style.display = state.view === "carl" ? "none" : "";
-    $("carlLaunchBar").style.display = state.view === "magnus" ? "none" : "";
+    $("carlLaunchCard").style.display = state.view === "magnus" ? "none" : "";
     board.classList.toggle("single-col", state.view !== "both");
     $("viewSwitch").querySelectorAll("button").forEach(b => {
       b.classList.toggle("active", b.dataset.view === state.view);
@@ -960,11 +916,8 @@
       return `<div class="${cls}"><div class="ms-lbl">${s.short}</div><div class="ms-val" id="ms_${run.uid}_${s.key}">${val}</div></div>`;
     }).join("");
 
-    const magnusInputs = isMagnus ? `
-      <div class="sc-inline-inputs">
-        <input type="text" data-uid="${run.uid}" data-field="siAfter" value="${escHtml(run.siAfter)}" placeholder="Si 520 cm⁻¹ efter">
-        <input type="text" data-uid="${run.uid}" data-field="notes" value="${escHtml(run.notes)}" placeholder="Noter (f.eks. 20 pkt grid)">
-      </div>` : "";
+    const noteField = isMagnus ? `
+      <input class="sc-note-input" type="text" data-uid="${run.uid}" data-field="notes" value="${escHtml(run.notes)}" placeholder="Noter (valgfrit, f.eks. 20 pkt grid)">` : "";
 
     return `
       <div class="sample-card" id="card_${run.uid}">
@@ -981,7 +934,7 @@
           <div class="progress-bar ${isMagnus ? "is-magnus" : ""}" id="bar_${run.uid}"></div>
         </div>
         <div class="sc-hint">${st.hint}</div>
-        ${magnusInputs}
+        ${noteField}
         <button type="button" class="sc-main-btn ${st.btnClass}" data-act="next" data-uid="${run.uid}">
           <span>${st.btn}</span>
           <small>${st.btnSub}</small>
@@ -1032,7 +985,7 @@
       });
     });
 
-    document.querySelectorAll(".sc-inline-inputs input").forEach(inp => {
+    document.querySelectorAll(".sc-note-input").forEach(inp => {
       inp.addEventListener("input", () => {
         const uid = inp.dataset.uid;
         const run = state.active.find(r => r.uid === uid);
@@ -1102,7 +1055,7 @@
     $("logCount").textContent = state.logs.length;
 
     if (state.logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="20" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
       return;
     }
 
@@ -1113,21 +1066,13 @@
         <td>${escHtml(r.date)}</td>
         <td>${escHtml(r.startTime)}</td>
         <td><strong>${escHtml(r.sampleId)}</strong></td>
-        <td>${escHtml(r.soakOp)}</td>
-        <td>${escHtml(r.sersOp)}</td>
-        <td>${escHtml(r.r6gBatch)}</td>
-        <td class="num">${escHtml(r.tempC)}</td>
-        <td class="num">${escHtml(r.rhPct)}</td>
-        <td class="num">${escHtml(r.laserPower)}</td>
-        <td>${escHtml(r.siBefore)}</td>
-        <td><input class="cell-edit" data-idx="${i}" data-field="siAfter" value="${escHtml(r.siAfter)}" placeholder="tilføj"></td>
         <td class="num">${Number(r.pre || 0).toFixed(1)}</td>
         <td class="num">${Number(r.soak || 0).toFixed(1)}</td>
         <td class="num">${Number(r.rinse || 0).toFixed(1)}</td>
         <td class="num">${Number(r.dry || 0).toFixed(1)}</td>
         <td class="num">${Number(r.post || 0).toFixed(1)}</td>
         <td class="num">${Number(r.meas || 0).toFixed(1)}</td>
-        <td><input class="cell-edit cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
+        <td><input class="cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
         <td><button class="del-row" data-del="${i}" title="Slet række">&times;</button></td>
       </tr>`;
     });
@@ -1139,7 +1084,7 @@
         return Math.sqrt(state.logs.reduce((a, b) => a + Math.pow(Number(b[k] || 0) - m, 2), 0) / (state.logs.length - 1));
       };
       html += `<tr class="summary-row">
-        <td colspan="12">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
+        <td colspan="4">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
         <td class="num">${avg("pre").toFixed(1)} &plusmn; ${sd("pre").toFixed(1)}</td>
         <td class="num">${avg("soak").toFixed(1)} &plusmn; ${sd("soak").toFixed(1)}</td>
         <td class="num">${avg("rinse").toFixed(1)} &plusmn; ${sd("rinse").toFixed(1)}</td>
@@ -1152,7 +1097,7 @@
 
     tbody.innerHTML = html;
 
-    tbody.querySelectorAll("input.cell-edit").forEach(inp => {
+    tbody.querySelectorAll("input.cell-note").forEach(inp => {
       inp.addEventListener("change", e => {
         const idx = Number(e.target.dataset.idx);
         const entry = state.logs[idx];
@@ -1190,8 +1135,7 @@
   function exportCSV() {
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
-      "Nr", "Dato", "Start", "Slut", "Prøve-ID", "Soak-operatør", "SERS-operatør", "R6G-batch",
-      "Temp (C)", "RH (%)", "Effekt (uW)", "Si før", "Si efter",
+      "Nr", "Dato", "Start", "Slut", "Prøve-ID",
       "t_pre (s)", "t_soak (s)", "t_rinse (s)", "t_dry (s)", "t_post (s)", "t_meas (s)", "Noter"
     ];
     const sep = ";";
@@ -1200,8 +1144,7 @@
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
       lines.push([
-        i + 1, q(r.date), q(r.startTime), q(r.endTime), q(r.sampleId), q(r.soakOp), q(r.sersOp), q(r.r6gBatch),
-        q(r.tempC), q(r.rhPct), q(r.laserPower), q(r.siBefore), q(r.siAfter),
+        i + 1, q(r.date), q(r.startTime), q(r.endTime), q(r.sampleId),
         dk(r.pre), dk(r.soak), dk(r.rinse), dk(r.dry), dk(r.post), dk(r.meas), q(r.notes)
       ].join(sep));
     });
@@ -1258,11 +1201,10 @@
   function exportXLSX() {
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
-      "Nr", "Dato", "Start", "Slut", "Prøve-ID", "Soak-operatør", "SERS-operatør", "R6G-batch",
-      "Temp (°C)", "RH (%)", "Effekt (µW)", "Si før", "Si efter",
+      "Nr", "Dato", "Start", "Slut", "Prøve-ID",
       "t_pre (s)", "t_soak (s)", "t_rinse (s)", "t_dry (s)", "t_post (s)", "t_meas (s)", "Noter"
     ];
-    const colWidths = [5, 12, 10, 10, 17, 13, 13, 15, 10, 9, 12, 13, 13, 11, 11, 11, 11, 11, 11, 24];
+    const colWidths = [5, 12, 10, 10, 18, 12, 12, 12, 12, 12, 12, 26];
     const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
     const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
     const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
@@ -1272,16 +1214,14 @@
       const rn = idx + 2;
       rowsXml += `<row r="${rn}">` + [
         numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.startTime), strC(`D${rn}`, r.endTime),
-        strC(`E${rn}`, r.sampleId), strC(`F${rn}`, r.soakOp), strC(`G${rn}`, r.sersOp), strC(`H${rn}`, r.r6gBatch),
-        strC(`I${rn}`, r.tempC), strC(`J${rn}`, r.rhPct), strC(`K${rn}`, r.laserPower), strC(`L${rn}`, r.siBefore),
-        strC(`M${rn}`, r.siAfter), numC(`N${rn}`, r.pre), numC(`O${rn}`, r.soak), numC(`P${rn}`, r.rinse),
-        numC(`Q${rn}`, r.dry), numC(`R${rn}`, r.post), numC(`S${rn}`, r.meas), strC(`T${rn}`, r.notes)
+        strC(`E${rn}`, r.sampleId), numC(`F${rn}`, r.pre), numC(`G${rn}`, r.soak), numC(`H${rn}`, r.rinse),
+        numC(`I${rn}`, r.dry), numC(`J${rn}`, r.post), numC(`K${rn}`, r.meas), strC(`L${rn}`, r.notes)
       ].join("") + `</row>`;
     });
 
     const last = state.logs.length + 1;
     const meanR = last + 2, sdR = last + 3;
-    const tCols = ["N", "O", "P", "Q", "R", "S"];
+    const tCols = ["F", "G", "H", "I", "J", "K"];
     rowsXml += `<row r="${meanR}">` + strC(`E${meanR}`, "Gennemsnit", 3) +
       tCols.map(c => fmlC(`${c}${meanR}`, `AVERAGE(${c}2:${c}${last})`, 4)).join("") + `</row>`;
     if (state.logs.length >= 2) {
@@ -1356,14 +1296,10 @@
     }
   });
 
-  ["soakOp", "sersOp", "r6gBatch", "tempC", "rhPct", "laserPower", "siBefore", "nextSampleId"].forEach(k => {
-    const el = $(k);
-    if (!el) return;
-    el.addEventListener("input", () => {
-      state.session[k] = el.value;
-      saveLocalPrefs();
-      scheduleSessionSave();
-    });
+  $("nextSampleId").addEventListener("input", () => {
+    state.session.nextSampleId = $("nextSampleId").value;
+    saveLocalPrefs();
+    scheduleSessionSave();
   });
 
   Object.keys(DEFAULT_TARGETS).forEach(k => {
