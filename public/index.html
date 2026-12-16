@@ -202,6 +202,54 @@
   }
   .start-btn:hover { background: var(--carl-dark); }
 
+  /* Preset sample queue chips */
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    margin-bottom: 11px;
+  }
+  .preset-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-right: 2px;
+  }
+  .preset-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    font-size: 0.81rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .preset-chip:hover { border-color: var(--carl); background: var(--carl-bg); }
+  .preset-chip.selected {
+    border-color: var(--carl);
+    background: var(--carl);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(37,99,235,0.25);
+  }
+  .preset-chip.running {
+    border-color: #93c5fd;
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  .preset-chip.done {
+    border-color: #86efac;
+    background: #dcfce7;
+    color: #166534;
+  }
+
   /* Two-station parallel board */
   .board {
     display: grid;
@@ -400,11 +448,12 @@
 
   <!-- Launch new sample bar (hidden in Magnus-only view) -->
   <section class="card" id="carlLaunchCard">
+    <div class="preset-row" id="presetRow"></div>
     <div class="launch-bar">
       <div class="launch-left">
-        <div class="field" style="min-width:210px;">
-          <label for="nextSampleId">Næste Prøve-ID</label>
-          <input id="nextSampleId" type="text" value="Prøve_1" placeholder="f.eks. Ag30_Au5_1">
+        <div class="field" style="min-width:250px;">
+          <label for="nextSampleId">Næste Prøve-ID (auto-vælges fra listen eller klik en prøve)</label>
+          <input id="nextSampleId" type="text" value="Ag 30 nm" placeholder="Vælg prøve eller skriv navn">
         </div>
         <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start ny prøve</button>
       </div>
@@ -515,8 +564,17 @@
     }
   ];
 
+  const PRESET_SAMPLES = [
+    "Ag 30 nm",
+    "Au 10 nm",
+    "Ag 30 nm Au 10 nm",
+    "Ag 30 nm TiO 10 nm Au 10 nm",
+    "Ag 30 nm TiO 10 nm",
+    "Ag 40 nm"
+  ];
+
   const DEFAULT_TARGETS = { pre: 120, soak: 1200, post: 300 };
-  const DEFAULT_SESSION = { nextSampleId: "Prøve_1", targets: { ...DEFAULT_TARGETS } };
+  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targets: { ...DEFAULT_TARGETS } };
 
   let state = {
     room: "aau-p5",
@@ -633,9 +691,46 @@
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
   }
   function nextSampleName(curr) {
+    const used = new Set([
+      ...state.active.map(r => r.sampleId),
+      ...state.logs.map(r => r.sampleId),
+      curr
+    ]);
+    const nextPreset = PRESET_SAMPLES.find(name => !used.has(name));
+    if (nextPreset) return nextPreset;
     const m = String(curr || "").match(/^(.*?)(\d+)$/);
     if (m) return m[1] + (parseInt(m[2], 10) + 1);
-    return curr ? `${curr}_2` : "Prøve_1";
+    return curr ? `${curr} #2` : PRESET_SAMPLES[0];
+  }
+
+  function renderPresetChips() {
+    const row = $("presetRow");
+    if (!row) return;
+    const activeSet = new Set(state.active.map(r => r.sampleId));
+    const doneSet = new Set(state.logs.map(r => r.sampleId));
+    const currentSel = (state.session.nextSampleId || "").trim();
+
+    const donePresetCount = PRESET_SAMPLES.filter(n => doneSet.has(n)).length;
+    let html = `<span class="preset-label">Prøveliste (${donePresetCount}/${PRESET_SAMPLES.length} færdige):</span>`;
+    PRESET_SAMPLES.forEach(name => {
+      let cls = "preset-chip";
+      let icon = "○";
+      if (doneSet.has(name)) { cls += " done"; icon = "✓"; }
+      else if (activeSet.has(name)) { cls += " running"; icon = "●"; }
+      if (currentSel === name) cls += " selected";
+      html += `<button type="button" class="${cls}" data-preset="${escHtml(name)}"><span>${icon}</span><span>${escHtml(name)}</span></button>`;
+    });
+    row.innerHTML = html;
+
+    row.querySelectorAll("button[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.session.nextSampleId = btn.dataset.preset;
+        $("nextSampleId").value = state.session.nextSampleId;
+        renderPresetChips();
+        saveLocalPrefs();
+        scheduleSessionSave();
+      });
+    });
   }
   function escHtml(s) {
     return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -762,11 +857,16 @@
   function syncSessionInputsFromState() {
     const focused = document.activeElement;
     const ns = $("nextSampleId");
-    if (ns && ns !== focused) ns.value = state.session.nextSampleId ?? "Prøve_1";
+    // Auto-migrate legacy default "Prøve_1" to first preset sample if no samples have been run yet
+    if (state.session.nextSampleId === "Prøve_1" && state.active.length === 0 && state.logs.length === 0) {
+      state.session.nextSampleId = PRESET_SAMPLES[0];
+    }
+    if (ns && ns !== focused) ns.value = state.session.nextSampleId ?? PRESET_SAMPLES[0];
     Object.keys(DEFAULT_TARGETS).forEach(k => {
       const el = $("tgt_" + k);
       if (el && el !== focused) el.value = state.session.targets[k] ?? DEFAULT_TARGETS[k];
     });
+    renderPresetChips();
   }
 
   /* ==================== Sample Run Actions ==================== */
@@ -791,6 +891,7 @@
 
     playBeep(1);
     lastActiveFp = "";
+    renderPresetChips();
     renderBoard();
     tick();
     postCloud({ action: "upsert_active", run, session: state.session });
@@ -948,6 +1049,7 @@
   }
 
   function renderBoard() {
+    renderPresetChips();
     const carlRuns = state.active.filter(r => STAGES[r.stageIdx]?.owner === "carl");
     const magnusRuns = state.active.filter(r => STAGES[r.stageIdx]?.owner === "magnus");
 
@@ -1057,6 +1159,7 @@
   }
 
   function renderLogs() {
+    renderPresetChips();
     const tbody = $("logBody");
     $("logCount").textContent = state.logs.length;
 
@@ -1311,6 +1414,7 @@
 
   $("nextSampleId").addEventListener("input", () => {
     state.session.nextSampleId = $("nextSampleId").value;
+    renderPresetChips();
     saveLocalPrefs();
     scheduleSessionSave();
   });
