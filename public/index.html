@@ -581,7 +581,7 @@
       <div class="launch-left">
         <div class="field" style="min-width:220px;">
           <label for="nextSampleId">Næste Prøve-ID (vælg fra listen eller skriv navn)</label>
-          <input id="nextSampleId" type="text" value="Ag 30 nm" placeholder="Vælg prøve eller skriv navn">
+          <input id="nextSampleId" type="text" value="30/10 (start)" placeholder="Vælg prøve eller skriv navn">
         </div>
         <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start SERS + Hans</button>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;color:var(--hans-dark);background:var(--hans-bg);border:1px solid #99f6e4;padding:8px 11px;border-radius:8px;cursor:pointer;">
@@ -763,16 +763,16 @@
   }
 
   const PRESET_SAMPLES = [
+    "30/10 (start)",
     "Ag 30 nm",
     "Au 10 nm",
-    "30/10",
     "30/TiO₂/10",
-    "30/TiO₂",
-    "Ag 40 nm"
+    "Ag 40 nm",
+    "30/10 (slut)"
   ];
 
   const DEFAULT_TARGETS = { pre: 300, soak: 1200, post: 600, raman: 1800, preSpek: 900, spek: 1800 };
-  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targetsVersion: 3, targets: { ...DEFAULT_TARGETS } };
+  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targetsVersion: 4, targets: { ...DEFAULT_TARGETS } };
 
   let state = {
     room: "aau-p5",
@@ -832,9 +832,10 @@
       const c = JSON.parse(localStorage.getItem(`aau_p5_cache_${state.room}`) || "null");
       if (!c) return;
       if (c.session) {
-        const isV3 = (c.session.targetsVersion || 1) >= 3;
-        const mergedTargets = isV3 ? { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } : { ...DEFAULT_TARGETS };
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, targetsVersion: 3, targets: mergedTargets };
+        const isV4 = (c.session.targetsVersion || 1) >= 4;
+        const mergedTargets = isV4 ? { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } : { ...DEFAULT_TARGETS };
+        const nextId = isV4 ? (c.session.nextSampleId || PRESET_SAMPLES[0]) : PRESET_SAMPLES[0];
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, nextSampleId: nextId, targetsVersion: 4, targets: mergedTargets };
       }
       if (Array.isArray(c.active)) state.active = c.active;
       if (Array.isArray(c.logs)) state.logs = c.logs;
@@ -1037,11 +1038,12 @@
       }
 
       if (data.session && typeof data.session === "object") {
-        const isV3 = (data.session.targetsVersion || 1) >= 3;
-        const mergedTargets = isV3 ? { ...DEFAULT_TARGETS, ...(data.session.targets || {}) } : { ...DEFAULT_TARGETS };
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targetsVersion: 3, targets: mergedTargets };
+        const isV4 = (data.session.targetsVersion || 1) >= 4;
+        const mergedTargets = isV4 ? { ...DEFAULT_TARGETS, ...(data.session.targets || {}) } : { ...DEFAULT_TARGETS };
+        const nextId = isV4 ? (data.session.nextSampleId || PRESET_SAMPLES[0]) : PRESET_SAMPLES[0];
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, nextSampleId: nextId, targetsVersion: 4, targets: mergedTargets };
         syncSessionInputsFromState();
-        if (!isV3) scheduleSessionSave();
+        if (!isV4) scheduleSessionSave();
       }
 
       const serverActive = Array.isArray(data.active) ? data.active : [];
