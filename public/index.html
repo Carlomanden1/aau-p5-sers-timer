@@ -579,15 +579,19 @@
     <div class="preset-row" id="presetRow"></div>
     <div class="launch-bar">
       <div class="launch-left">
-        <div class="field" style="min-width:240px;">
+        <div class="field" style="min-width:220px;">
           <label for="nextSampleId">Næste Prøve-ID (vælg fra listen eller skriv navn)</label>
           <input id="nextSampleId" type="text" value="Ag 30 nm" placeholder="Vælg prøve eller skriv navn">
         </div>
-        <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start SERS-soak</button>
-        <button id="sendHansBtn" class="start-btn" type="button" style="background:var(--hans);box-shadow:0 3px 10px rgba(13,148,136,0.25);">+ Send ren prøve til Hans (Spek)</button>
+        <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start SERS + Hans</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;color:var(--hans-dark);background:var(--hans-bg);border:1px solid #99f6e4;padding:8px 11px;border-radius:8px;cursor:pointer;">
+          <input id="autoHansToggle" type="checkbox" checked style="width:15px;height:15px;accent-color:var(--hans);">
+          <span>Start også Hans (samme pose)</span>
+        </label>
+        <button id="sendHansBtn" class="mini-btn" type="button" style="border-color:#99f6e4;color:var(--hans-dark);background:var(--hans-bg);padding:9px 11px;">+ Kun Hans (Spek)</button>
       </div>
       <div style="font-size:0.81rem; color:var(--muted); max-width:390px;">
-        <strong>30-min takt:</strong> Start prøve <em>N+1</em> i soak præcis <strong>5 min efter</strong> prøve <em>N</em> er tørret &rarr; nul ventetid for Magnus! Hans får en ren prøve <em>uden R6G</em> imens.
+        <strong>Samme lufttid:</strong> Når du åbner posen (<code>00:00</code>), starter både Carls soak og Hans' <strong>luft-nedtælling (15 min = 5+10 min tør-luft)</strong> — Hans får automatisk lyd-noti når han skal starte Spek!
       </div>
     </div>
     <div id="cadenceBanner" class="cadence-banner">
@@ -634,6 +638,7 @@
         <div class="field"><label for="tgt_soak">Soak (s) [20m=1200]</label><input id="tgt_soak" type="number" min="1" value="1200"></div>
         <div class="field"><label for="tgt_post">After-soak (s) [10m=600]</label><input id="tgt_post" type="number" min="1" value="600"></div>
         <div class="field"><label for="tgt_raman">Magnus Raman (s) [30m=1800]</label><input id="tgt_raman" type="number" min="1" value="1800"></div>
+        <div class="field"><label for="tgt_preSpek">Hans lufttid før Spek (s) [15m=900 / 35m=2100]</label><input id="tgt_preSpek" type="number" min="1" value="900"></div>
         <div class="field"><label for="tgt_spek">Hans Spek (s) [30m=1800]</label><input id="tgt_spek" type="number" min="1" value="1800"></div>
       </div>
     </details>
@@ -666,7 +671,7 @@
             <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th><th>After-soak (s)</th>
             <th>15-pkt start</th><th>15-pkt slut</th><th>15-pkt (s)</th>
             <th>Map start</th><th>Map slut</th><th>Map (s)</th>
-            <th>Spek start</th><th>Spek slut</th><th>Spek (s)</th>
+            <th>Spek luft (s)</th><th>Spek start</th><th>Spek slut</th><th>Spek (s)</th>
             <th>Noter</th><th></th>
           </tr>
         </thead>
@@ -742,13 +747,13 @@
 
   const SPEK_STAGES = [
     {
-      key: "preSpek", owner: "hans", short: "Klar Spek", label: "Klar til Spek (uden R6G)",
-      hint: "Ren, u-soaket prøve modtaget fra Carl (ingen R6G). Klik når spektrofotometer-målingen starter.",
-      btn: "▶ 1. Start Spek (30 min)", btnSub: "Logger Spek-starttidspunkt og starter 30 min ur", btnClass: "btn-hans"
+      key: "preSpek", owner: "hans", short: "Luft 15m", label: "Lufteksponering før Spek (uden R6G)",
+      hint: "Vakuumpose åbnet af Carl! Vent til nedtællingen rammer 00:00 (samme tør-lufttid som Magnus: 5+10=15 min) — appen ringer automatisk når du skal starte Spek!",
+      btn: "▶ 1. Start Spek NU (30 min)", btnSub: "Stopper luft-ur, logger starttidspunkt og starter 30 min Spek-ur", btnClass: "btn-hans"
     },
     {
       key: "spek", owner: "hans", short: "Spek 30m", label: "Spek i gang (30 min, uden R6G)",
-      hint: "Spektrofotometer måler parallelt mens Magnus måler Raman. Klik når spek-målingen er færdig.",
+      hint: "Spektrofotometer måler på ren prøve uden R6G. Klik når spek-målingen er færdig.",
       btn: "✓ 2. Afslut Spek & Gem prøve", btnSub: "Logger Spek-sluttidspunkt + varighed og gemmer i fælles log", btnClass: "btn-finish"
     }
   ];
@@ -766,8 +771,8 @@
     "Ag 40 nm"
   ];
 
-  const DEFAULT_TARGETS = { pre: 300, soak: 1200, post: 600, raman: 1800, spek: 1800 };
-  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targetsVersion: 2, targets: { ...DEFAULT_TARGETS } };
+  const DEFAULT_TARGETS = { pre: 300, soak: 1200, post: 600, raman: 1800, preSpek: 900, spek: 1800 };
+  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targetsVersion: 3, targets: { ...DEFAULT_TARGETS } };
 
   let state = {
     room: "aau-p5",
@@ -827,9 +832,9 @@
       const c = JSON.parse(localStorage.getItem(`aau_p5_cache_${state.room}`) || "null");
       if (!c) return;
       if (c.session) {
-        const isV2 = (c.session.targetsVersion || 1) >= 2;
-        const mergedTargets = isV2 ? { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } : { ...DEFAULT_TARGETS };
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, targetsVersion: 2, targets: mergedTargets };
+        const isV3 = (c.session.targetsVersion || 1) >= 3;
+        const mergedTargets = isV3 ? { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } : { ...DEFAULT_TARGETS };
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, targetsVersion: 3, targets: mergedTargets };
       }
       if (Array.isArray(c.active)) state.active = c.active;
       if (Array.isArray(c.logs)) state.logs = c.logs;
@@ -1032,11 +1037,11 @@
       }
 
       if (data.session && typeof data.session === "object") {
-        const isV2 = (data.session.targetsVersion || 1) >= 2;
-        const mergedTargets = isV2 ? { ...DEFAULT_TARGETS, ...(data.session.targets || {}) } : { ...DEFAULT_TARGETS };
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targetsVersion: 2, targets: mergedTargets };
+        const isV3 = (data.session.targetsVersion || 1) >= 3;
+        const mergedTargets = isV3 ? { ...DEFAULT_TARGETS, ...(data.session.targets || {}) } : { ...DEFAULT_TARGETS };
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targetsVersion: 3, targets: mergedTargets };
         syncSessionInputsFromState();
-        if (!isV2) scheduleSessionSave();
+        if (!isV3) scheduleSessionSave();
       }
 
       const serverActive = Array.isArray(data.active) ? data.active : [];
@@ -1131,6 +1136,7 @@
   function startNewSample() {
     const now = nowMs();
     const sid = (state.session.nextSampleId || "").trim() || `Prøve_${state.logs.length + state.active.length + 1}`;
+    const alsoHans = $("autoHansToggle") ? $("autoHansToggle").checked : true;
     const run = {
       uid: `r_${now}_${Math.floor(Math.random() * 10000)}`,
       track: "sers",
@@ -1145,6 +1151,26 @@
       lastClickMs: Date.now()
     };
     state.active.push(run);
+
+    let spekRun = null;
+    if (alsoHans) {
+      spekRun = {
+        uid: `sp_${now}_${Math.floor(Math.random() * 10000)}`,
+        track: "spek",
+        sampleId: sid,
+        notes: "Uden R6G (samme vakuumpose)",
+        stageIdx: 0,
+        runStartMs: now,
+        stageStartMs: now,
+        recorded: {},
+        history: [],
+        beepedStage: -1,
+        lastClickMs: Date.now()
+      };
+      state.active.push(spekRun);
+      knownHansUids.add(spekRun.uid);
+    }
+
     state.session.nextSampleId = nextSampleName(sid);
     $("nextSampleId").value = state.session.nextSampleId;
 
@@ -1154,7 +1180,10 @@
     renderBoard();
     tick();
     postCloud({ action: "upsert_active", run, session: state.session });
-    showToast(`Startede SERS-soak: ${sid} (5 min pre-soak løber)`);
+    if (spekRun) postCloud({ action: "upsert_active", run: spekRun });
+    showToast(alsoHans
+      ? `Åbnede vakuum for ${sid}: Carl (5 min pre-soak) + Hans (${Math.round((state.session.targets.preSpek || 900) / 60)} min luft-ur) startet!`
+      : `Startede SERS-soak: ${sid} (5 min pre-soak løber)`);
   }
 
   function startSpekSample(customId = null) {
@@ -1264,6 +1293,7 @@
       post: isSpek ? 0 : (run.recorded.post ?? 0),
       sers15: isSpek ? 0 : (run.recorded.sers15 ?? 0),
       mapping: (isSpek || skippedMapping) ? 0 : (run.recorded.mapping ?? 0),
+      preSpek: isSpek ? (run.recorded.preSpek ?? 0) : 0,
       spek: isSpek ? (run.recorded.spek ?? 0) : 0,
       notes: run.notes || ""
     };
@@ -1545,7 +1575,17 @@
           if (tgtEl) tgtEl.innerHTML = `<strong>✓ Mål nået (+${fmtMMSS(over)})</strong><br>Total: ${fmtMMSS(total)}`;
           if (run.beepedStage !== run.stageIdx) {
             run.beepedStage = run.stageIdx;
-            if (state.view === "both" || state.view === st.owner) playBeep(2);
+            if (state.view === "both" || state.view === st.owner) {
+              if (st.key === "preSpek") {
+                playHandoffChime();
+                showToast(`🔔 HANS: START SPEK NU på ${run.sampleId}! (${fmtMMSS(tgt)} lufttid nået)`);
+              } else if (st.key === "post") {
+                playHandoffChime();
+                showToast(`🔔 MAGNUS: START RAMAN NU på ${run.sampleId}! (10 min after-soak nået)`);
+              } else {
+                playBeep(2);
+              }
+            }
           }
           if (over <= Math.max(10, tgt * 0.15)) {
             if (barEl) barEl.className = "progress-bar at-target";
@@ -1558,10 +1598,6 @@
       } else if (st.key === "rinseDry") {
         if (tgtEl) tgtEl.innerHTML = `Dyp 5–10 s &rarr; N₂-tør 15–20 s<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
-        if (cardEl) cardEl.className = "sample-card";
-      } else if (st.key === "preSpek") {
-        if (tgtEl) tgtEl.innerHTML = `Klar til 30 min Spek (uden R6G)<br>Ventetid: ${fmtMMSS(elapsed)}`;
-        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-hans"; }
         if (cardEl) cardEl.className = "sample-card";
       } else {
         // Magnus Raman stages (sers15, preMap, mapping) — track combined 30 min Raman budget!
@@ -1597,13 +1633,14 @@
     $("logCount").textContent = state.logs.length;
 
     if (state.logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="19" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="20" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
       return;
     }
 
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
     const getMap = r => Number(r.mapping || 0);
+    const getPreSpek = r => Number(r.preSpek || 0);
     const getSpek = r => Number(r.spek || 0);
     const isSpekRow = r => String(r.track || "").toLowerCase().includes("spek");
 
@@ -1628,6 +1665,7 @@
         <td class="num">${sp ? "—" : escHtml(r.mapStartTime || "—")}</td>
         <td class="num">${sp ? "—" : escHtml(r.mapEndTime || "—")}</td>
         <td class="num">${sp ? "—" : getMap(r).toFixed(1)}</td>
+        <td class="num">${sp ? getPreSpek(r).toFixed(1) : "—"}</td>
         <td class="num">${sp ? escHtml(r.spekStartTime || "—") : "—"}</td>
         <td class="num">${sp ? escHtml(r.spekEndTime || "—") : "—"}</td>
         <td class="num">${sp ? getSpek(r).toFixed(1) : "—"}</td>
@@ -1656,6 +1694,7 @@
         <td class="num">${statsOf(sersRows, get15)}</td>
         <td colspan="2"></td>
         <td class="num">${statsOf(sersRows, getMap)}</td>
+        <td class="num">${statsOf(spekRows, getPreSpek)}</td>
         <td colspan="2"></td>
         <td class="num">${statsOf(spekRows, getSpek)}</td>
         <td colspan="2"></td>
@@ -1706,7 +1745,7 @@
       "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "After-soak (s)",
       "15-pkt start", "15-pkt slut", "15-pkt (s)",
       "Map start", "Map slut", "Map (s)",
-      "Spek start", "Spek slut", "Spek (s)", "Noter"
+      "Spek luft (s)", "Spek start", "Spek slut", "Spek (s)", "Noter"
     ];
     const sep = ";";
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -1714,6 +1753,7 @@
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
     const getMap = r => Number(r.mapping || 0);
+    const getPreSpek = r => Number(r.preSpek || 0);
     const getSpek = r => Number(r.spek || 0);
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
@@ -1723,7 +1763,7 @@
         sp ? "" : dk(r.pre), sp ? "" : dk(r.soak), sp ? "" : dk(getRD(r)), sp ? "" : dk(r.post),
         sp ? "" : q(r.sers15StartTime || r.sersStartTime || ""), sp ? "" : q(r.sers15EndTime || r.sersEndTime || ""), sp ? "" : dk(get15(r)),
         sp ? "" : q(r.mapStartTime || ""), sp ? "" : q(r.mapEndTime || ""), sp ? "" : dk(getMap(r)),
-        sp ? q(r.spekStartTime || "") : "", sp ? q(r.spekEndTime || "") : "", sp ? dk(getSpek(r)) : "",
+        sp ? dk(getPreSpek(r)) : "", sp ? q(r.spekStartTime || "") : "", sp ? q(r.spekEndTime || "") : "", sp ? dk(getSpek(r)) : "",
         q(r.notes)
       ].join(sep));
     });
@@ -1784,15 +1824,16 @@
       "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "After-soak (s)",
       "15-pkt start", "15-pkt slut", "15-pkt (s)",
       "Map start", "Map slut", "Map (s)",
-      "Spek start", "Spek slut", "Spek (s)", "Noter"
+      "Spek luft (s)", "Spek start", "Spek slut", "Spek (s)", "Noter"
     ];
-    const colWidths = [5, 12, 16, 16, 11, 11, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 26];
+    const colWidths = [5, 12, 16, 16, 11, 11, 13, 13, 12, 12, 12, 12, 12, 12, 13, 12, 12, 12, 26];
     const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
     const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
     const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
     const getMap = r => Number(r.mapping || 0);
+    const getPreSpek = r => Number(r.preSpek || 0);
     const getSpek = r => Number(r.spek || 0);
 
     let rowsXml = `<row r="1">` + headers.map((h, i) => strC(`${colLetter(i + 1)}1`, h, 1)).join("") + `</row>`;
@@ -1811,17 +1852,18 @@
         strC(`L${rn}`, sp ? "" : (r.mapStartTime || "")),
         strC(`M${rn}`, sp ? "" : (r.mapEndTime || "")),
         sp ? strC(`N${rn}`, "") : numC(`N${rn}`, getMap(r)),
-        strC(`O${rn}`, sp ? (r.spekStartTime || "") : ""),
-        strC(`P${rn}`, sp ? (r.spekEndTime || "") : ""),
-        sp ? numC(`Q${rn}`, getSpek(r)) : strC(`Q${rn}`, ""),
-        strC(`R${rn}`, r.notes)
+        sp ? numC(`O${rn}`, getPreSpek(r)) : strC(`O${rn}`, ""),
+        strC(`P${rn}`, sp ? (r.spekStartTime || "") : ""),
+        strC(`Q${rn}`, sp ? (r.spekEndTime || "") : ""),
+        sp ? numC(`R${rn}`, getSpek(r)) : strC(`R${rn}`, ""),
+        strC(`S${rn}`, r.notes)
       ];
       rowsXml += `<row r="${rn}">` + cells.join("") + `</row>`;
     });
 
     const last = state.logs.length + 1;
     const meanR = last + 2, sdR = last + 3;
-    const tCols = ["E", "F", "G", "H", "K", "N", "Q"];
+    const tCols = ["E", "F", "G", "H", "K", "N", "O", "R"];
     rowsXml += `<row r="${meanR}">` + strC(`D${meanR}`, "Gennemsnit", 3) +
       tCols.map(c => fmlC(`${c}${meanR}`, `IFERROR(AVERAGE(${c}2:${c}${last}),"")`, 4)).join("") + `</row>`;
     if (state.logs.length >= 2) {
