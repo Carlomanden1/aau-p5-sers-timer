@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SERS Live Tidstagning — Carl (Soak) &amp; Magnus (SERS)</title>
+<title>SERS Live Tidstagning — Carl (Soak), Magnus (Raman) &amp; Hans (Spek)</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -15,6 +15,9 @@
     --magnus: #7c3aed;
     --magnus-dark: #6d28d9;
     --magnus-bg: #f5f3ff;
+    --hans: #0d9488;
+    --hans-dark: #0f766e;
+    --hans-bg: #f0fdfa;
     --green: #16a34a;
     --green-bg: #dcfce7;
     --amber: #d97706;
@@ -35,7 +38,7 @@
     padding: 14px;
   }
   .container {
-    max-width: 1240px;
+    max-width: 1460px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -147,6 +150,33 @@
     cursor: pointer;
   }
   .share-btn:hover { background: #6d28d9; }
+  .share-btn.hans-share { background: var(--hans); border-color: #5eead4; }
+  .share-btn.hans-share:hover { background: var(--hans-dark); }
+  .cadence-banner {
+    margin-top: 9px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cadence-banner.go-now {
+    background: #dcfce7;
+    border-color: #22c55e;
+    color: #166534;
+  }
+  .cadence-banner.soon {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+  }
 
   .card {
     background: var(--card);
@@ -250,15 +280,15 @@
     color: #166534;
   }
 
-  /* Two-station parallel board */
+  /* Three-station parallel board */
   .board {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 14px;
     align-items: start;
   }
   .board.single-col { grid-template-columns: 1fr; }
-  @media (max-width: 900px) { .board { grid-template-columns: 1fr; } }
+  @media (max-width: 1120px) { .board { grid-template-columns: 1fr; } }
 
   .station {
     background: var(--card);
@@ -271,12 +301,25 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     color: #fff;
     font-weight: 700;
-    font-size: 0.94rem;
+    font-size: 0.92rem;
   }
   .station-carl .station-header { background: var(--carl); }
   .station-magnus .station-header { background: var(--magnus); }
+  .station-hans .station-header { background: var(--hans); }
+  .hans-quick-btn {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .hans-quick-btn:hover { background: rgba(255,255,255,0.32); }
   .station-count {
     background: rgba(255,255,255,0.22);
     padding: 2px 9px;
@@ -325,16 +368,18 @@
   .sc-badge { font-size: 0.76rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
   .badge-carl { background: var(--carl-bg); color: var(--carl-dark); border: 1px solid #bfdbfe; }
   .badge-magnus { background: var(--magnus-bg); color: var(--magnus-dark); border: 1px solid #ddd6fe; }
+  .badge-hans { background: var(--hans-bg); color: var(--hans-dark); border: 1px solid #99f6e4; }
 
-  .mini-steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .mini-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .ms {
-    border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 3px;
-    text-align: center; background: #f8fafc; font-size: 0.7rem;
+    border: 1px solid #e2e8f0; border-radius: 5px; padding: 3px 3px;
+    text-align: center; background: #f8fafc; font-size: 0.69rem;
   }
   .ms .ms-lbl { font-weight: 700; color: var(--muted); }
   .ms .ms-val { font-family: ui-monospace, Menlo, monospace; color: var(--muted); margin-top: 1px; }
   .ms.active { border-color: var(--carl); background: #dbeafe; }
   .ms.active.is-magnus { border-color: var(--magnus); background: #ede9fe; }
+  .ms.active.is-hans { border-color: var(--hans); background: #ccfbf1; }
   .ms.active .ms-lbl, .ms.active .ms-val { color: var(--text); font-weight: 700; }
   .ms.done { border-color: #86efac; background: #dcfce7; }
   .ms.done .ms-lbl, .ms.done .ms-val { color: #166534; font-weight: 700; }
@@ -354,6 +399,7 @@
   .progress-track { width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .progress-bar { height: 100%; width: 0%; background: var(--carl); transition: width 0.15s linear, background 0.2s; }
   .progress-bar.is-magnus { background: var(--magnus); }
+  .progress-bar.is-hans { background: var(--hans); }
   .progress-bar.at-target { background: var(--green); }
   .progress-bar.over-target { background: var(--amber); }
 
@@ -368,6 +414,7 @@
   .sc-main-btn.btn-carl { background: var(--carl); }
   .sc-main-btn.btn-handoff { background: #0f766e; }
   .sc-main-btn.btn-magnus { background: var(--magnus); }
+  .sc-main-btn.btn-hans { background: var(--hans); }
   .sc-main-btn.btn-finish { background: var(--green); }
   .sc-main-btn small { font-size: 0.77rem; font-weight: 500; opacity: 0.92; }
 
@@ -503,8 +550,8 @@
 <div class="container">
   <header>
     <div>
-      <h1>SERS Live Tidstagning — Carl &amp; Magnus</h1>
-      <p>Automatisk live-synk på tværs af computere og netværk &bull; Ét tryk pr. fase &bull; Direkte Excel-eksport (.xlsx)</p>
+      <h1>SERS &amp; Spek Live Tidstagning — Carl, Magnus &amp; Hans</h1>
+      <p>Carl: 5 min pre &rarr; 20 min soak &rarr; 10 min after-soak (35 min) &bull; Magnus: 30 min Raman &bull; Hans: 30 min Spek (uden R6G) imens</p>
     </div>
     <div class="header-controls">
       <div id="syncPill" class="sync-pill"><span class="sync-dot"></span><span id="syncText">Forbinder...</span></div>
@@ -513,11 +560,13 @@
         <input id="roomInput" type="text" value="aau-p5" aria-label="Rumkode">
         <button id="roomApplyBtn" type="button">Skift</button>
       </div>
-      <button id="shareMagnusBtn" class="share-btn" type="button">🔗 Kopiér link til Magnus</button>
+      <button id="shareMagnusBtn" class="share-btn" type="button">🔗 Link: Magnus</button>
+      <button id="shareHansBtn" class="share-btn hans-share" type="button">🔗 Link: Hans</button>
       <div class="pill-switch" id="viewSwitch">
-        <button type="button" data-view="both" class="active">Begge</button>
+        <button type="button" data-view="both" class="active">Alle</button>
         <button type="button" data-view="carl">Carl</button>
         <button type="button" data-view="magnus">Magnus</button>
+        <button type="button" data-view="hans">Hans</button>
       </div>
       <button id="soundToggle" class="toggle-btn active" type="button">🔔 Lyd: TIL</button>
       <button id="testChimeBtn" class="toggle-btn" type="button" title="Hør overdragelseslyden og aktivér lyd i browseren">🔊 Test lyd</button>
@@ -525,28 +574,32 @@
     </div>
   </header>
 
-  <!-- Launch new sample bar (hidden in Magnus-only view) -->
+  <!-- Launch new sample bar (hidden in Magnus/Hans-only view) -->
   <section class="card" id="carlLaunchCard">
     <div class="preset-row" id="presetRow"></div>
     <div class="launch-bar">
       <div class="launch-left">
-        <div class="field" style="min-width:250px;">
-          <label for="nextSampleId">Næste Prøve-ID (auto-vælges fra listen eller klik en prøve)</label>
+        <div class="field" style="min-width:240px;">
+          <label for="nextSampleId">Næste Prøve-ID (vælg fra listen eller skriv navn)</label>
           <input id="nextSampleId" type="text" value="Ag 30 nm" placeholder="Vælg prøve eller skriv navn">
         </div>
-        <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start ny prøve</button>
+        <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start SERS-soak</button>
+        <button id="sendHansBtn" class="start-btn" type="button" style="background:var(--hans);box-shadow:0 3px 10px rgba(13,148,136,0.25);">+ Send ren prøve til Hans (Spek)</button>
       </div>
-      <div style="font-size:0.82rem; color:var(--muted);">
-        Når Carl trykker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op på Magnus' skærm inden for 1–2 sek.
+      <div style="font-size:0.81rem; color:var(--muted); max-width:390px;">
+        <strong>30-min takt:</strong> Start prøve <em>N+1</em> i soak præcis <strong>5 min efter</strong> prøve <em>N</em> er tørret &rarr; nul ventetid for Magnus! Hans får en ren prøve <em>uden R6G</em> imens.
       </div>
+    </div>
+    <div id="cadenceBanner" class="cadence-banner">
+      <span>⏱️ Klar til prøve #1: Carl (5 + 20 + 10 = 35 min) &rarr; Magnus (30 min Raman) &bull; Hans måler Spek (30 min, uden R6G) parallelt.</span>
     </div>
   </section>
 
-  <!-- Two-station live parallel board -->
+  <!-- Three-station live parallel board -->
   <div class="board" id="board">
     <section class="station station-carl" id="stationCarl">
       <div class="station-header">
-        <span>🧪 Carls station — Vakuum, Soak, Skyl &amp; N₂-tørring</span>
+        <span>🧪 Carl — Soak (5 + 20 + 10 min)</span>
         <span class="station-count" id="carlCount">0 aktive</span>
       </div>
       <div class="station-body" id="carlBody"></div>
@@ -554,10 +607,21 @@
 
     <section class="station station-magnus" id="stationMagnus">
       <div class="station-header">
-        <span>🔬 Magnus' station — 15 punkter &rarr; Mapping</span>
+        <span>🔬 Magnus — Raman (30 min)</span>
         <span class="station-count" id="magnusCount">0 aktive</span>
       </div>
       <div class="station-body" id="magnusBody"></div>
+    </section>
+
+    <section class="station station-hans" id="stationHans">
+      <div class="station-header">
+        <span>🌈 Hans — Spek (30 min, uden R6G)</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="hansQuickStartBtn" class="hans-quick-btn" title="Start ny u-soaket prøve direkte på Spek">+ Ny Spek</button>
+          <span class="station-count" id="hansCount">0 aktive</span>
+        </div>
+      </div>
+      <div class="station-body" id="hansBody"></div>
     </section>
   </div>
 
@@ -566,18 +630,20 @@
     <details>
       <summary>⚙️ Tilpas måltider (sekunder — synkroniseres i rummet)</summary>
       <div class="targets-grid">
-        <div class="field"><label for="tgt_pre">Mål t_pre (s)</label><input id="tgt_pre" type="number" min="1" value="120"></div>
-        <div class="field"><label for="tgt_soak">Mål Soak (s)</label><input id="tgt_soak" type="number" min="1" value="1200"></div>
-        <div class="field"><label for="tgt_post">Mål t_post (s)</label><input id="tgt_post" type="number" min="1" value="300"></div>
+        <div class="field"><label for="tgt_pre">Pre-soak (s) [5m=300]</label><input id="tgt_pre" type="number" min="1" value="300"></div>
+        <div class="field"><label for="tgt_soak">Soak (s) [20m=1200]</label><input id="tgt_soak" type="number" min="1" value="1200"></div>
+        <div class="field"><label for="tgt_post">After-soak (s) [10m=600]</label><input id="tgt_post" type="number" min="1" value="600"></div>
+        <div class="field"><label for="tgt_raman">Magnus Raman (s) [30m=1800]</label><input id="tgt_raman" type="number" min="1" value="1800"></div>
+        <div class="field"><label for="tgt_spek">Hans Spek (s) [30m=1800]</label><input id="tgt_spek" type="number" min="1" value="1800"></div>
       </div>
     </details>
     <details>
       <summary>📋 Hurtig SOP-huskeliste</summary>
       <ul class="sop-list">
-        <li><strong>Før start:</strong> R6G-flasken i <strong>alufolie</strong> og frisk skyllebad pr. prøve.</li>
-        <li><strong>Trin 4 (Skylning):</strong> 5–10 s roligt dyp i rent opløsningsmiddel (ingen ultralyd/sprøjteflaske).</li>
-        <li><strong>Trin 5 (N₂-tørring):</strong> Tør straks ved ~45&deg;, ~5–10 cm (15–20 s — ingen lufttørring).</li>
-        <li><strong>Trin 6–7 (Magnus):</strong> Hold hvidlyslampe slukket indtil fokusering; mål <strong>aldrig 2&times; i samme punkt</strong>.</li>
+        <li><strong>Carl (35 min):</strong> 5 min pre-soak (N₂ støvblæs) &rarr; 20 min R6G-soak (alufolie) &rarr; skyl 5–10 s + N₂-tør &rarr; 10 min after-soak.</li>
+        <li><strong>30-min pipeline:</strong> Start næste prøve 5 min efter sidste prøve er tørret, så den rammer 10 min after-soak når Magnus er færdig.</li>
+        <li><strong>Magnus (30 min Raman):</strong> Start altid med 15 tilfældige punkter &rarr; derefter mapping (mål aldrig 2&times; i samme punkt).</li>
+        <li><strong>Hans (30 min Spek):</strong> Måler på en ren prøve <strong>uden R6G</strong> parallelt mens Magnus måler Raman.</li>
       </ul>
     </details>
   </div>
@@ -596,10 +662,11 @@
       <table>
         <thead>
           <tr>
-            <th>#</th><th>Dato</th><th>Prøve-ID</th>
-            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th><th>t_post (s)</th>
+            <th>#</th><th>Dato</th><th>Spor</th><th>Prøve-ID</th>
+            <th>t_pre (s)</th><th>Soak (s)</th><th>Skyl+tør (s)</th><th>After-soak (s)</th>
             <th>15-pkt start</th><th>15-pkt slut</th><th>15-pkt (s)</th>
             <th>Map start</th><th>Map slut</th><th>Map (s)</th>
+            <th>Spek start</th><th>Spek slut</th><th>Spek (s)</th>
             <th>Noter</th><th></th>
           </tr>
         </thead>
@@ -637,41 +704,58 @@
 
   const STAGES = [
     {
-      key: "pre", owner: "carl", short: "t_pre", label: "Trin 1–2: Pre-soak (t_pre)",
-      hint: "Fjern støv med ren N₂ (5–10 s). Hold lufttiden før soaking fast.",
-      btn: "Lagt i R6G → Start Soak", btnSub: "Stopper t_pre og starter 20 min soaking", btnClass: "btn-carl"
+      key: "pre", owner: "carl", short: "Pre 5m", label: "Trin 1–2: Pre-soak (5 min)",
+      hint: "Fjern støv med ren N₂ (5–10 s). Hold 5 min lufttid før soaking fast.",
+      btn: "Lagt i R6G → Start Soak", btnSub: "Stopper 5 min pre-soak og starter 20 min soaking", btnClass: "btn-carl"
     },
     {
-      key: "soak", owner: "carl", short: "Soak", label: "Trin 3: Soak i R6G",
-      hint: "NC-siden opad, konstant lys uden direkte sol (evt. alufolie).",
+      key: "soak", owner: "carl", short: "Soak 20m", label: "Trin 3: Soak i R6G (20 min)",
+      hint: "NC-siden opad, konstant lys uden direkte sol (alufolie rundt om R6G).",
       btn: "Tag op → Skyl & N₂-tør", btnSub: "Stopper Soak — nu har du begge hænder fri til skyl + tørring", btnClass: "btn-carl"
     },
     {
       key: "rinseDry", owner: "carl", short: "Skyl+tør", label: "Trin 4–5: Skyl & N₂-tør",
-      hint: "Løft op af R6G → dyp roligt 5–10 s i skyllebadet ved siden af → blæs straks helt tør med N₂ (15–20 s). Klik først når prøven er tør!",
-      btn: "Tør → Aflevér til Magnus (Start t_post)", btnSub: "Sender automatisk prøven live til Magnus' skærm", btnClass: "btn-handoff"
+      hint: "Løft op af R6G → dyp roligt 5–10 s i skyllebad → blæs straks helt tør med N₂ (15–20 s). Klik når tør!",
+      btn: "Tør → Aflevér til Magnus (10 min after-soak)", btnSub: "Sender prøven live til Magnus' skærm", btnClass: "btn-handoff"
     },
     {
-      key: "post", owner: "magnus", short: "t_post", label: "Trin 6: Post-soak (t_post)",
-      hint: "Start altid med de 15 tilfældige punkter (primære data) mens prøven er frisk! Hold hvidlyslampe slukket indtil fokus.",
-      btn: "▶ 1. Start 15 punkter", btnSub: "Stopper t_post, logger 15-pkt starttidspunkt og starter måle-ur", btnClass: "btn-magnus"
+      key: "post", owner: "magnus", short: "Post 10m", label: "Trin 6: After-soak (10 min)",
+      hint: "10 min after-soak før Raman. Hold hvidlyslampe slukket indtil fokus. Start altid med 15 punkter.",
+      btn: "▶ 1. Start 15 punkter", btnSub: "Stopper after-soak, logger starttid og starter 30 min Raman-ur", btnClass: "btn-magnus"
     },
     {
-      key: "sers15", owner: "magnus", short: "15-pkt", label: "Trin 7: 15 tilfældige punkter i gang",
-      hint: "Mål 15 friske punkter (aldrig 2× samme punkt). Tryk når de 15 punkter er færdige.",
+      key: "sers15", owner: "magnus", short: "15-pkt", label: "Trin 7: 15 punkter i gang",
+      hint: "Mål 15 friske punkter (aldrig 2× samme punkt). Samlet Raman-mål: 30 min.",
       btn: "✓ 2. Afslut 15 punkter", btnSub: "Logger 15-pkt sluttidspunkt + varighed og gør klar til mapping", btnClass: "btn-magnus"
     },
     {
       key: "preMap", owner: "magnus", short: "Klar map", label: "Trin 8: Opsætning til Mapping",
       hint: "Indstil mapping-området i ro og mag — tryk når selve Raman-mappingen starter.",
-      btn: "▶ 3. Start Mapping", btnSub: "Logger Map-starttidspunkt og starter mapping-ur", btnClass: "btn-magnus"
+      btn: "▶ 3. Start Mapping", btnSub: "Logger Map-starttidspunkt og fortsætter 30 min Raman-ur", btnClass: "btn-magnus"
     },
     {
       key: "mapping", owner: "magnus", short: "Mapping", label: "Trin 9: Mapping i gang",
-      hint: "Raman-mapping kører. Tryk når mappingen er helt færdig.",
-      btn: "✓ 4. Afslut Mapping & Gem prøve", btnSub: "Logger Map-sluttidspunkt + varighed og gemmer hele prøven i tabellen", btnClass: "btn-finish"
+      hint: "Raman-mapping kører (samlet Raman-mål: 30 min). Tryk når mappingen er færdig.",
+      btn: "✓ 4. Afslut Raman & Gem prøve", btnSub: "Logger Map-sluttidspunkt + varighed og gemmer prøven i tabellen", btnClass: "btn-finish"
     }
   ];
+
+  const SPEK_STAGES = [
+    {
+      key: "preSpek", owner: "hans", short: "Klar Spek", label: "Klar til Spek (uden R6G)",
+      hint: "Ren, u-soaket prøve modtaget fra Carl (ingen R6G). Klik når spektrofotometer-målingen starter.",
+      btn: "▶ 1. Start Spek (30 min)", btnSub: "Logger Spek-starttidspunkt og starter 30 min ur", btnClass: "btn-hans"
+    },
+    {
+      key: "spek", owner: "hans", short: "Spek 30m", label: "Spek i gang (30 min, uden R6G)",
+      hint: "Spektrofotometer måler parallelt mens Magnus måler Raman. Klik når spek-målingen er færdig.",
+      btn: "✓ 2. Afslut Spek & Gem prøve", btnSub: "Logger Spek-sluttidspunkt + varighed og gemmer i fælles log", btnClass: "btn-finish"
+    }
+  ];
+
+  function getStagesFor(run) {
+    return run && run.track === "spek" ? SPEK_STAGES : STAGES;
+  }
 
   const PRESET_SAMPLES = [
     "Ag 30 nm",
@@ -682,8 +766,8 @@
     "Ag 40 nm"
   ];
 
-  const DEFAULT_TARGETS = { pre: 120, soak: 1200, post: 300 };
-  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targets: { ...DEFAULT_TARGETS } };
+  const DEFAULT_TARGETS = { pre: 300, soak: 1200, post: 600, raman: 1800, spek: 1800 };
+  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targetsVersion: 2, targets: { ...DEFAULT_TARGETS } };
 
   let state = {
     room: "aau-p5",
@@ -701,6 +785,8 @@
   let lastLogsFp = "";
   let initialPollDone = false;
   let knownMagnusUids = new Set();
+  let knownHansUids = new Set();
+  let cadenceBeepedForUid = null;
   let sessionSaveTimer = null;
   let activeEditTimers = {};
 
@@ -722,7 +808,7 @@
 
     const params = new URLSearchParams(location.search);
     if (params.get("room")) state.room = sanitizeRoom(params.get("room"));
-    if (["both", "carl", "magnus"].includes(params.get("view"))) state.view = params.get("view");
+    if (["both", "carl", "magnus", "hans"].includes(params.get("view"))) state.view = params.get("view");
   }
 
   function saveLocalPrefs() {
@@ -740,7 +826,11 @@
     try {
       const c = JSON.parse(localStorage.getItem(`aau_p5_cache_${state.room}`) || "null");
       if (!c) return;
-      if (c.session) state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, targets: { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } };
+      if (c.session) {
+        const isV2 = (c.session.targetsVersion || 1) >= 2;
+        const mergedTargets = isV2 ? { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } : { ...DEFAULT_TARGETS };
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, targetsVersion: 2, targets: mergedTargets };
+      }
       if (Array.isArray(c.active)) state.active = c.active;
       if (Array.isArray(c.logs)) state.logs = c.logs;
     } catch (_) {}
@@ -844,9 +934,10 @@
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
   }
   function nextSampleName(curr) {
+    const isSpekItem = r => r && (r.track === "spek" || String(r.track || "").toLowerCase().includes("spek"));
     const used = new Set([
-      ...state.active.map(r => r.sampleId),
-      ...state.logs.map(r => r.sampleId),
+      ...state.active.filter(r => !isSpekItem(r)).map(r => r.sampleId),
+      ...state.logs.filter(r => !isSpekItem(r)).map(r => r.sampleId),
       curr
     ]);
     const nextPreset = PRESET_SAMPLES.find(name => !used.has(name));
@@ -859,19 +950,22 @@
   function renderPresetChips() {
     const row = $("presetRow");
     if (!row) return;
-    const activeSet = new Set(state.active.map(r => r.sampleId));
-    const doneSet = new Set(state.logs.map(r => r.sampleId));
+    const isSpekItem = r => r && (r.track === "spek" || String(r.track || "").toLowerCase().includes("spek"));
+    const activeSet = new Set(state.active.filter(r => !isSpekItem(r)).map(r => r.sampleId));
+    const doneSet = new Set(state.logs.filter(r => !isSpekItem(r)).map(r => r.sampleId));
+    const spekDoneSet = new Set(state.logs.filter(isSpekItem).map(r => r.sampleId));
     const currentSel = (state.session.nextSampleId || "").trim();
 
     const donePresetCount = PRESET_SAMPLES.filter(n => doneSet.has(n)).length;
-    let html = `<span class="preset-label">Prøveliste (${donePresetCount}/${PRESET_SAMPLES.length} færdige):</span>`;
+    let html = `<span class="preset-label">Prøveliste (${donePresetCount}/${PRESET_SAMPLES.length} SERS):</span>`;
     PRESET_SAMPLES.forEach(name => {
       let cls = "preset-chip";
       let icon = "○";
       if (doneSet.has(name)) { cls += " done"; icon = "✓"; }
       else if (activeSet.has(name)) { cls += " running"; icon = "●"; }
       if (currentSel === name) cls += " selected";
-      html += `<button type="button" class="${cls}" data-preset="${escHtml(name)}"><span>${icon}</span><span>${escHtml(name)}</span></button>`;
+      const spMark = spekDoneSet.has(name) ? ` <span style="font-size:0.7rem;opacity:0.85;">(🌈✓)</span>` : "";
+      html += `<button type="button" class="${cls}" data-preset="${escHtml(name)}"><span>${icon}</span><span>${escHtml(name)}${spMark}</span></button>`;
     });
     row.innerHTML = html;
 
@@ -938,24 +1032,35 @@
       }
 
       if (data.session && typeof data.session === "object") {
-        const mergedTargets = { ...DEFAULT_TARGETS, ...(data.session.targets || {}) };
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targets: mergedTargets };
+        const isV2 = (data.session.targetsVersion || 1) >= 2;
+        const mergedTargets = isV2 ? { ...DEFAULT_TARGETS, ...(data.session.targets || {}) } : { ...DEFAULT_TARGETS };
+        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, targetsVersion: 2, targets: mergedTargets };
         syncSessionInputsFromState();
+        if (!isV2) scheduleSessionSave();
       }
 
       const serverActive = Array.isArray(data.active) ? data.active : [];
-      const currentMagnusPost = new Set(serverActive.filter(r => STAGES[r.stageIdx]?.key === "post").map(r => r.uid));
+      const currentMagnusPost = new Set(serverActive.filter(r => getStagesFor(r)[r.stageIdx]?.key === "post").map(r => r.uid));
+      const currentHansPre = new Set(serverActive.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "hans").map(r => r.uid));
       if (initialPollDone) {
         serverActive.forEach(r => {
-          if (STAGES[r.stageIdx]?.key === "post" && !knownMagnusUids.has(r.uid)) {
+          const st = getStagesFor(r)[r.stageIdx];
+          if (st?.key === "post" && !knownMagnusUids.has(r.uid)) {
             if (state.view === "magnus" || state.view === "both") {
               playHandoffChime();
-              showToast(`🔔 Ny prøve klar fra Carl: ${r.sampleId} (t_post løber!)`);
+              showToast(`🔔 Ny SERS-prøve klar fra Carl: ${r.sampleId} (10 min after-soak løber!)`);
+            }
+          }
+          if (st?.owner === "hans" && !knownHansUids.has(r.uid)) {
+            if (state.view === "hans" || state.view === "both") {
+              playHandoffChime();
+              showToast(`🌈 Ny ren prøve til Spek (uden R6G): ${r.sampleId}!`);
             }
           }
         });
       }
       knownMagnusUids = currentMagnusPost;
+      knownHansUids = currentHansPre;
 
       const localBeepMap = new Map(state.active.map(r => [r.uid, r.beepedStage]));
       const activeFocused = document.activeElement;
@@ -1028,6 +1133,7 @@
     const sid = (state.session.nextSampleId || "").trim() || `Prøve_${state.logs.length + state.active.length + 1}`;
     const run = {
       uid: `r_${now}_${Math.floor(Math.random() * 10000)}`,
+      track: "sers",
       sampleId: sid,
       notes: "",
       stageIdx: 0,
@@ -1048,7 +1154,35 @@
     renderBoard();
     tick();
     postCloud({ action: "upsert_active", run, session: state.session });
-    showToast(`Startede ${sid} (t_pre løber)`);
+    showToast(`Startede SERS-soak: ${sid} (5 min pre-soak løber)`);
+  }
+
+  function startSpekSample(customId = null) {
+    const now = nowMs();
+    let sid = (customId != null ? customId : (state.session.nextSampleId || "")).trim();
+    if (!sid) sid = PRESET_SAMPLES[0];
+    const run = {
+      uid: `sp_${now}_${Math.floor(Math.random() * 10000)}`,
+      track: "spek",
+      sampleId: sid,
+      notes: "Uden R6G",
+      stageIdx: 0,
+      runStartMs: now,
+      stageStartMs: now,
+      recorded: {},
+      history: [],
+      beepedStage: -1,
+      lastClickMs: Date.now()
+    };
+    state.active.push(run);
+    knownHansUids.add(run.uid);
+    playHandoffChime();
+    lastActiveFp = "";
+    renderPresetChips();
+    renderBoard();
+    tick();
+    postCloud({ action: "upsert_active", run });
+    showToast(`🌈 ${sid} sendt til Hans (Spek uden R6G)!`);
   }
 
   function advanceSample(uid) {
@@ -1058,6 +1192,7 @@
     if (Date.now() - (run.lastClickMs || 0) < 350) return;
     run.lastClickMs = Date.now();
 
+    const stages = getStagesFor(run);
     const now = nowMs();
     run.history = run.history || [];
     run.history.push({
@@ -1067,19 +1202,23 @@
       beepedStage: run.beepedStage
     });
 
-    const st = STAGES[run.stageIdx];
+    const st = stages[run.stageIdx];
     const elapsed = Math.round(((now - run.stageStartMs) / 1000) * 10) / 10;
     run.recorded[st.key] = Math.max(0, elapsed);
 
-    if (run.stageIdx < STAGES.length - 1) {
+    if (run.stageIdx < stages.length - 1) {
       if (st.key === "sers15") run.sers15EndMs = now;
       run.stageIdx += 1;
       run.stageStartMs = now;
-      const nextKey = STAGES[run.stageIdx]?.key;
-      if (nextKey === "sers15") run.sers15StartMs = now;
+      const nextKey = stages[run.stageIdx]?.key;
+      if (nextKey === "sers15") { run.sers15StartMs = now; run.ramanStartMs = now; }
       if (nextKey === "mapping") run.mapStartMs = now;
+      if (nextKey === "spek") run.spekStartMs = now;
       const handedToMagnus = nextKey === "post";
-      if (handedToMagnus) knownMagnusUids.add(run.uid);
+      if (handedToMagnus) {
+        knownMagnusUids.add(run.uid);
+        run.postStartMs = now;
+      }
       if (handedToMagnus) playHandoffChime();
       else playBeep(1);
       lastActiveFp = "";
@@ -1087,13 +1226,15 @@
       tick();
       postCloud({ action: "upsert_active", run });
       if (handedToMagnus) {
-        showToast(`🚀 ${run.sampleId} sendt live til Magnus (t_post løber!)`);
+        showToast(`🚀 ${run.sampleId} sendt live til Magnus (10 min after-soak løber!)`);
       } else if (nextKey === "sers15") {
         showToast(`🔬 15 punkter startet på ${run.sampleId} kl. ${fmtTime(now)}`);
       } else if (nextKey === "preMap") {
         showToast(`✓ 15 punkter afsluttet — klar til Mapping på ${run.sampleId}`);
       } else if (nextKey === "mapping") {
         showToast(`🗺️ Mapping startet på ${run.sampleId} kl. ${fmtTime(now)}`);
+      } else if (nextKey === "spek") {
+        showToast(`🌈 Spek (30 min) startet på ${run.sampleId} kl. ${fmtTime(now)}`);
       }
     } else {
       finishAndSaveSample(idx, now, false);
@@ -1103,22 +1244,27 @@
   function finishAndSaveSample(idx, now, skippedMapping = false) {
     const run = state.active[idx];
     if (!run) return;
+    const isSpek = run.track === "spek";
     const entry = {
       id: now,
+      track: isSpek ? "Spek (uden R6G)" : "SERS (R6G)",
       date: fmtDate(run.runStartMs),
       startTime: fmtTime(run.runStartMs),
-      sers15StartTime: run.sers15StartMs ? fmtTime(run.sers15StartMs) : "",
-      sers15EndTime: run.sers15EndMs ? fmtTime(run.sers15EndMs) : "",
-      mapStartTime: skippedMapping ? "" : (run.mapStartMs ? fmtTime(run.mapStartMs) : ""),
-      mapEndTime: skippedMapping ? "" : fmtTime(now),
+      sers15StartTime: isSpek ? "" : (run.sers15StartMs ? fmtTime(run.sers15StartMs) : ""),
+      sers15EndTime: isSpek ? "" : (run.sers15EndMs ? fmtTime(run.sers15EndMs) : ""),
+      mapStartTime: (isSpek || skippedMapping) ? "" : (run.mapStartMs ? fmtTime(run.mapStartMs) : ""),
+      mapEndTime: (isSpek || skippedMapping) ? "" : fmtTime(now),
+      spekStartTime: isSpek ? (run.spekStartMs ? fmtTime(run.spekStartMs) : fmtTime(run.runStartMs)) : "",
+      spekEndTime: isSpek ? fmtTime(now) : "",
       endTime: fmtTime(now),
       sampleId: run.sampleId,
-      pre: run.recorded.pre ?? 0,
-      soak: run.recorded.soak ?? 0,
-      rinseDry: run.recorded.rinseDry ?? 0,
-      post: run.recorded.post ?? 0,
-      sers15: run.recorded.sers15 ?? 0,
-      mapping: skippedMapping ? 0 : (run.recorded.mapping ?? 0),
+      pre: isSpek ? 0 : (run.recorded.pre ?? 0),
+      soak: isSpek ? 0 : (run.recorded.soak ?? 0),
+      rinseDry: isSpek ? 0 : (run.recorded.rinseDry ?? 0),
+      post: isSpek ? 0 : (run.recorded.post ?? 0),
+      sers15: isSpek ? 0 : (run.recorded.sers15 ?? 0),
+      mapping: (isSpek || skippedMapping) ? 0 : (run.recorded.mapping ?? 0),
+      spek: isSpek ? (run.recorded.spek ?? 0) : 0,
       notes: run.notes || ""
     };
     state.logs.push(entry);
@@ -1129,7 +1275,7 @@
     renderBoard();
     renderLogs();
     postCloud({ action: "complete_sample", uid: run.uid, entry });
-    showToast(`✓ ${run.sampleId} gemt i fælles Excel-log`);
+    showToast(`✓ ${run.sampleId} (${entry.track}) gemt i fælles Excel-log`);
   }
 
   function skipMappingAndSave(uid) {
@@ -1165,9 +1311,10 @@
   /* ==================== Rendering ==================== */
   function syncView() {
     const board = $("board");
-    $("stationCarl").style.display = state.view === "magnus" ? "none" : "";
-    $("stationMagnus").style.display = state.view === "carl" ? "none" : "";
-    $("carlLaunchCard").style.display = state.view === "magnus" ? "none" : "";
+    $("stationCarl").style.display = (state.view === "magnus" || state.view === "hans") ? "none" : "";
+    $("stationMagnus").style.display = (state.view === "carl" || state.view === "hans") ? "none" : "";
+    $("stationHans").style.display = (state.view === "carl" || state.view === "magnus") ? "none" : "";
+    $("carlLaunchCard").style.display = (state.view === "magnus" || state.view === "hans") ? "none" : "";
     board.classList.toggle("single-col", state.view !== "both");
     $("viewSwitch").querySelectorAll("button").forEach(b => {
       b.classList.toggle("active", b.dataset.view === state.view);
@@ -1177,12 +1324,17 @@
   }
 
   function buildSampleCardHTML(run) {
-    const st = STAGES[run.stageIdx];
-    const isMagnus = st.owner === "magnus";
+    const stages = getStagesFor(run);
+    const st = stages[run.stageIdx];
+    const owner = st.owner;
+    const isMagnus = owner === "magnus";
+    const isHans = owner === "hans";
+    const badgeCls = isHans ? "badge-hans" : isMagnus ? "badge-magnus" : "badge-carl";
+    const barCls = isHans ? "is-hans" : isMagnus ? "is-magnus" : "";
 
-    const miniStepsHtml = STAGES.map((s, i) => {
+    const miniStepsHtml = stages.map((s, i) => {
       let cls = "ms";
-      if (i === run.stageIdx) cls += " active" + (s.owner === "magnus" ? " is-magnus" : "");
+      if (i === run.stageIdx) cls += " active" + (s.owner === "magnus" ? " is-magnus" : s.owner === "hans" ? " is-hans" : "");
       else if (run.recorded?.[s.key] != null) cls += " done";
 
       let val = "—";
@@ -1191,8 +1343,8 @@
       return `<div class="${cls}"><div class="ms-lbl">${s.short}</div><div class="ms-val" id="ms_${run.uid}_${s.key}">${val}</div></div>`;
     }).join("");
 
-    const noteField = isMagnus ? `
-      <input class="sc-note-input" type="text" data-uid="${run.uid}" data-field="notes" value="${escHtml(run.notes)}" placeholder="Noter (valgfrit, f.eks. 20 pkt grid)">` : "";
+    const noteField = (isMagnus || isHans) ? `
+      <input class="sc-note-input" type="text" data-uid="${run.uid}" data-field="notes" value="${escHtml(run.notes)}" placeholder="${isHans ? "Noter (f.eks. uden R6G, 6 scans)" : "Noter (valgfrit, f.eks. 15 pkt + map)"}">` : "";
 
     const skipMapBtn = st.key === "preMap"
       ? `<button type="button" class="mini-btn" data-act="skipmap" data-uid="${run.uid}" style="border-color:#86efac;color:#166534;background:#f0fdf4;">Spring mapping over &amp; Gem</button>`
@@ -1202,15 +1354,15 @@
       <div class="sample-card" id="card_${run.uid}">
         <div class="sc-top">
           <span class="sc-title">${escHtml(run.sampleId)}</span>
-          <span class="sc-badge ${isMagnus ? "badge-magnus" : "badge-carl"}">${st.label}</span>
+          <span class="sc-badge ${badgeCls}">${st.label}</span>
         </div>
-        <div class="mini-steps">${miniStepsHtml}</div>
+        <div class="mini-steps" style="${isHans ? "grid-template-columns:repeat(2,1fr);" : ""}">${miniStepsHtml}</div>
         <div class="sc-clock-row">
           <div class="sc-clock" id="clk_${run.uid}">00:00.0</div>
           <div class="sc-target" id="tgt_${run.uid}">—</div>
         </div>
         <div class="progress-track">
-          <div class="progress-bar ${isMagnus ? "is-magnus" : ""}" id="bar_${run.uid}"></div>
+          <div class="progress-bar ${barCls}" id="bar_${run.uid}"></div>
         </div>
         <div class="sc-hint">${st.hint}</div>
         ${noteField}
@@ -1230,34 +1382,58 @@
 
   function renderBoard() {
     renderPresetChips();
-    const carlRuns = state.active.filter(r => STAGES[r.stageIdx]?.owner === "carl");
-    const magnusRuns = state.active.filter(r => STAGES[r.stageIdx]?.owner === "magnus");
+    const carlRuns = state.active.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "carl");
+    const magnusRuns = state.active.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "magnus");
+    const hansRuns = state.active.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "hans");
 
     $("carlCount").textContent = `${carlRuns.length} aktive`;
     $("magnusCount").textContent = `${magnusRuns.length} aktive`;
+    $("hansCount").textContent = `${hansRuns.length} aktive`;
 
     $("carlBody").innerHTML = carlRuns.length
       ? carlRuns.map(buildSampleCardHTML).join("")
-      : `<div class="station-empty">Ingen prøver i soaking/prep.<br>Klik <strong>+ Carl: Åbn vakuum &rarr; Start ny prøve</strong> ovenfor.</div>`;
+      : `<div class="station-empty">Ingen prøver i soaking/prep.<br>Klik <strong>+ Carl: Åbn vakuum &rarr; Start SERS-soak</strong> ovenfor.</div>`;
 
-    if (state.view === "carl" && magnusRuns.length > 0) {
-      $("carlBody").innerHTML += `
-        <div style="border-top:1px dashed #cbd5e1; padding-top:9px; margin-top:2px;">
-          <div style="font-size:0.76rem; font-weight:700; color:var(--magnus-dark); margin-bottom:5px; text-transform:uppercase;">
-            Live status hos Magnus (${magnusRuns.length}):
-          </div>
-          ${magnusRuns.map(r => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border:1px solid #ddd6fe; background:var(--magnus-bg); border-radius:7px; margin-bottom:5px; font-size:0.83rem;">
-              <span><strong>${escHtml(r.sampleId)}</strong> &bull; ${STAGES[r.stageIdx].label}</span>
-              <strong data-clk="${r.uid}" style="font-family:ui-monospace,monospace;">00:00.0</strong>
+    if (state.view === "carl" && (magnusRuns.length > 0 || hansRuns.length > 0)) {
+      let liveHtml = "";
+      if (magnusRuns.length > 0) {
+        liveHtml += `
+          <div style="border-top:1px dashed #cbd5e1; padding-top:9px; margin-top:2px;">
+            <div style="font-size:0.76rem; font-weight:700; color:var(--magnus-dark); margin-bottom:5px; text-transform:uppercase;">
+              Live status hos Magnus (${magnusRuns.length}):
             </div>
-          `).join("")}
-        </div>`;
+            ${magnusRuns.map(r => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border:1px solid #ddd6fe; background:var(--magnus-bg); border-radius:7px; margin-bottom:5px; font-size:0.83rem;">
+                <span><strong>${escHtml(r.sampleId)}</strong> &bull; ${getStagesFor(r)[r.stageIdx].label}</span>
+                <strong data-clk="${r.uid}" style="font-family:ui-monospace,monospace;">00:00.0</strong>
+              </div>
+            `).join("")}
+          </div>`;
+      }
+      if (hansRuns.length > 0) {
+        liveHtml += `
+          <div style="border-top:1px dashed #cbd5e1; padding-top:9px; margin-top:2px;">
+            <div style="font-size:0.76rem; font-weight:700; color:var(--hans-dark); margin-bottom:5px; text-transform:uppercase;">
+              Live status hos Hans (${hansRuns.length}):
+            </div>
+            ${hansRuns.map(r => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border:1px solid #99f6e4; background:var(--hans-bg); border-radius:7px; margin-bottom:5px; font-size:0.83rem;">
+                <span><strong>${escHtml(r.sampleId)}</strong> &bull; ${getStagesFor(r)[r.stageIdx].label}</span>
+                <strong data-clk="${r.uid}" style="font-family:ui-monospace,monospace;">00:00.0</strong>
+              </div>
+            `).join("")}
+          </div>`;
+      }
+      $("carlBody").innerHTML += liveHtml;
     }
 
     $("magnusBody").innerHTML = magnusRuns.length
       ? magnusRuns.map(buildSampleCardHTML).join("")
-      : `<div class="station-empty">Afventer prøver fra Carl...<br>Så snart Carl klikker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op her med live <code>t_post</code>-ur.</div>`;
+      : `<div class="station-empty">Afventer SERS-prøver fra Carl...<br>Så snart Carl klikker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op her med <code>10 min</code> after-soak.</div>`;
+
+    $("hansBody").innerHTML = hansRuns.length
+      ? hansRuns.map(buildSampleCardHTML).join("")
+      : `<div class="station-empty">Ingen aktive Spek-målinger.<br>Carl sender en ren prøve <em>uden R6G</em>, eller klik <strong>+ Ny Spek</strong> i toppen her for at starte selv (30 min mål).</div>`;
 
     document.querySelectorAll("#board button[data-act]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1283,14 +1459,66 @@
     });
   }
 
+  function updateCadenceBanner(now, targets) {
+    const banner = $("cadenceBanner");
+    if (!banner) return;
+    const carlBusy = state.active.some(r => getStagesFor(r)[r.stageIdx]?.owner === "carl");
+    const magnusRuns = state.active.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "magnus");
+
+    if (carlBusy) {
+      banner.className = "cadence-banner";
+      banner.innerHTML = `<span>🧪 Carl har en aktiv SERS-soak i gang &bull; Husk at sende en ren prøve <strong>uden R6G</strong> til Hans når Magnus starter Raman.</span>`;
+      return;
+    }
+    if (magnusRuns.length === 0) {
+      banner.className = "cadence-banner";
+      banner.innerHTML = `<span>⏱️ Klar til næste prøve: Carl (5 + 20 + 10 = 35 min) &rarr; Magnus (30 min Raman) &bull; Hans måler Spek (30 min, uden R6G) imens.</span>`;
+      return;
+    }
+    // Find latest sample handed off to Magnus
+    const latest = magnusRuns[magnusRuns.length - 1];
+    const st = getStagesFor(latest)[latest.stageIdx];
+    const prePlusSoakPlusPost = (targets.pre || 300) + (targets.soak || 1200) + (targets.post || 600);
+    const ramanTgt = targets.raman || 1800;
+    const postTgt = targets.post || 600;
+
+    if (st.key === "post") {
+      // Ideal launch for sample N+1 is (pre + soak + post - raman) = 5 min into post (i.e. when post elapsed >= postTgt - (pre+soak+post-raman) wait:
+      // Sample N starts Raman at t_post_start + postTgt, finishes Raman at t_post_start + postTgt + ramanTgt.
+      // Sample N+1 needs prePlusSoakPlusPost (35m) to be ready for Raman -> start at t_post_start + postTgt + ramanTgt - prePlusSoakPlusPost
+      const idealOffsetSec = Math.max(0, postTgt + ramanTgt - prePlusSoakPlusPost);
+      const postElapsed = (now - latest.stageStartMs) / 1000;
+      const waitSec = idealOffsetSec - postElapsed;
+      if (waitSec <= 0) {
+        banner.className = "cadence-banner go-now";
+        banner.innerHTML = `<span>🚀 <strong>START NÆSTE SERS-PRØVE NU!</strong> (${escHtml(latest.sampleId)} er ${fmtMMSS(postElapsed)} inde i after-soak &rarr; næste prøve rammer 10 min after-soak præcis når Magnus er færdig!)</span>`;
+        if (cadenceBeepedForUid !== latest.uid) {
+          cadenceBeepedForUid = latest.uid;
+          if (state.view === "carl" || state.view === "both") playBeep(2);
+        }
+      } else {
+        banner.className = waitSec <= 60 ? "cadence-banner soon" : "cadence-banner";
+        banner.innerHTML = `<span>⏱️ 30-min pipeline: Start næste SERS-prøve om <strong>${fmtMMSS(waitSec)}</strong> (så den er klar præcis når Magnus afslutter 30 min Raman på ${escHtml(latest.sampleId)}).</span>`;
+      }
+    } else {
+      // Magnus is already in Raman (15-pkt / preMap / mapping) and Carl is idle -> start immediately!
+      banner.className = "cadence-banner go-now";
+      banner.innerHTML = `<span>🚀 <strong>Carl er ledig — start næste SERS-prøve NU</strong> mens Magnus måler Raman på ${escHtml(latest.sampleId)}!</span>`;
+    }
+  }
+
   function tick() {
     const now = nowMs();
     const targets = state.session.targets || DEFAULT_TARGETS;
+    updateCadenceBanner(now, targets);
+
     state.active.forEach(run => {
-      const st = STAGES[run.stageIdx];
+      const stages = getStagesFor(run);
+      const st = stages[run.stageIdx];
       if (!st) return;
       const elapsed = Math.max(0, (now - run.stageStartMs) / 1000);
       const total = Math.max(0, (now - run.runStartMs) / 1000);
+      const ownerCls = st.owner === "hans" ? "is-hans" : st.owner === "magnus" ? "is-magnus" : "";
 
       const clkEl = $(`clk_${run.uid}`);
       const tgtEl = $(`tgt_${run.uid}`);
@@ -1310,7 +1538,7 @@
 
         if (rem > 0) {
           if (tgtEl) tgtEl.innerHTML = `Mål: ${fmtMMSS(tgt)} (rest ${fmtMMSS(rem)})<br>Total: ${fmtMMSS(total)}`;
-          if (barEl) barEl.className = `progress-bar ${st.owner === "magnus" ? "is-magnus" : ""}`;
+          if (barEl) barEl.className = `progress-bar ${ownerCls}`;
           if (cardEl) cardEl.className = "sample-card";
         } else {
           const over = -rem;
@@ -1331,18 +1559,34 @@
         if (tgtEl) tgtEl.innerHTML = `Dyp 5–10 s &rarr; N₂-tør 15–20 s<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
         if (cardEl) cardEl.className = "sample-card";
-      } else if (st.key === "sers15") {
-        const startLbl = run.sers15StartMs ? `15-pkt startet kl. ${fmtTime(run.sers15StartMs)}` : "15 punkter aktiv";
-        if (tgtEl) tgtEl.innerHTML = `${startLbl}<br>Total: ${fmtMMSS(total)}`;
-        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
-      } else if (st.key === "preMap") {
-        if (tgtEl) tgtEl.innerHTML = `Gør klar til Mapping<br>Total: ${fmtMMSS(total)}`;
-        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
+      } else if (st.key === "preSpek") {
+        if (tgtEl) tgtEl.innerHTML = `Klar til 30 min Spek (uden R6G)<br>Ventetid: ${fmtMMSS(elapsed)}`;
+        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-hans"; }
         if (cardEl) cardEl.className = "sample-card";
       } else {
-        const startLbl = run.mapStartMs ? `Mapping startet kl. ${fmtTime(run.mapStartMs)}` : "Mapping aktiv";
-        if (tgtEl) tgtEl.innerHTML = `${startLbl}<br>Total: ${fmtMMSS(total)}`;
-        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar is-magnus"; }
+        // Magnus Raman stages (sers15, preMap, mapping) — track combined 30 min Raman budget!
+        const ramanTgt = targets.raman || 1800;
+        const ramanStart = run.ramanStartMs || run.sers15StartMs || run.stageStartMs;
+        const ramanElapsed = Math.max(0, (now - ramanStart) / 1000);
+        const ramanRem = ramanTgt - ramanElapsed;
+        const pct = Math.min(100, (ramanElapsed / ramanTgt) * 100);
+        if (barEl) barEl.style.width = `${pct}%`;
+
+        const phaseLbl = st.key === "sers15"
+          ? `15-pkt startet kl. ${run.sers15StartMs ? fmtTime(run.sers15StartMs) : "—"}`
+          : st.key === "preMap"
+            ? "Opsætning til Mapping"
+            : `Map startet kl. ${run.mapStartMs ? fmtTime(run.mapStartMs) : "—"}`;
+
+        if (ramanRem > 0) {
+          if (tgtEl) tgtEl.innerHTML = `Raman: ${fmtMMSS(ramanElapsed)} / ${fmtMMSS(ramanTgt)} (rest ${fmtMMSS(ramanRem)})<br>${phaseLbl}`;
+          if (barEl) barEl.className = "progress-bar is-magnus";
+          if (cardEl) cardEl.className = "sample-card";
+        } else {
+          if (tgtEl) tgtEl.innerHTML = `<strong>✓ 30 min Raman nået (+${fmtMMSS(-ramanRem)})</strong><br>${phaseLbl}`;
+          if (barEl) barEl.className = "progress-bar over-target";
+          if (cardEl) cardEl.className = "sample-card status-over";
+        }
       }
     });
   }
@@ -1353,52 +1597,67 @@
     $("logCount").textContent = state.logs.length;
 
     if (state.logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="15" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="19" style="text-align:center;color:var(--muted);padding:16px;">Ingen færdige prøver logget i rummet <strong>${escHtml(state.room)}</strong> endnu.</td></tr>`;
       return;
     }
 
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
     const getMap = r => Number(r.mapping || 0);
+    const getSpek = r => Number(r.spek || 0);
+    const isSpekRow = r => String(r.track || "").toLowerCase().includes("spek");
 
     let html = "";
     state.logs.forEach((r, i) => {
+      const sp = isSpekRow(r);
+      const trackBadge = sp
+        ? `<span style="background:var(--hans-bg);color:var(--hans-dark);border:1px solid #99f6e4;padding:1px 6px;border-radius:999px;font-size:0.74rem;font-weight:700;">Spek</span>`
+        : `<span style="background:var(--magnus-bg);color:var(--magnus-dark);border:1px solid #ddd6fe;padding:1px 6px;border-radius:999px;font-size:0.74rem;font-weight:700;">SERS</span>`;
       html += `<tr>
         <td>${i + 1}</td>
         <td>${escHtml(r.date)}</td>
+        <td>${trackBadge}</td>
         <td><strong>${escHtml(r.sampleId)}</strong></td>
-        <td class="num">${Number(r.pre || 0).toFixed(1)}</td>
-        <td class="num">${Number(r.soak || 0).toFixed(1)}</td>
-        <td class="num">${getRD(r).toFixed(1)}</td>
-        <td class="num">${Number(r.post || 0).toFixed(1)}</td>
-        <td class="num">${escHtml(r.sers15StartTime || r.sersStartTime || "—")}</td>
-        <td class="num">${escHtml(r.sers15EndTime || r.sersEndTime || "—")}</td>
-        <td class="num">${get15(r).toFixed(1)}</td>
-        <td class="num">${escHtml(r.mapStartTime || "—")}</td>
-        <td class="num">${escHtml(r.mapEndTime || "—")}</td>
-        <td class="num">${getMap(r).toFixed(1)}</td>
+        <td class="num">${sp ? "—" : Number(r.pre || 0).toFixed(1)}</td>
+        <td class="num">${sp ? "—" : Number(r.soak || 0).toFixed(1)}</td>
+        <td class="num">${sp ? "—" : getRD(r).toFixed(1)}</td>
+        <td class="num">${sp ? "—" : Number(r.post || 0).toFixed(1)}</td>
+        <td class="num">${sp ? "—" : escHtml(r.sers15StartTime || r.sersStartTime || "—")}</td>
+        <td class="num">${sp ? "—" : escHtml(r.sers15EndTime || r.sersEndTime || "—")}</td>
+        <td class="num">${sp ? "—" : get15(r).toFixed(1)}</td>
+        <td class="num">${sp ? "—" : escHtml(r.mapStartTime || "—")}</td>
+        <td class="num">${sp ? "—" : escHtml(r.mapEndTime || "—")}</td>
+        <td class="num">${sp ? "—" : getMap(r).toFixed(1)}</td>
+        <td class="num">${sp ? escHtml(r.spekStartTime || "—") : "—"}</td>
+        <td class="num">${sp ? escHtml(r.spekEndTime || "—") : "—"}</td>
+        <td class="num">${sp ? getSpek(r).toFixed(1) : "—"}</td>
         <td><input class="cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
         <td><button class="del-row" data-del="${i}" title="Slet række">&times;</button></td>
       </tr>`;
     });
 
-    if (state.logs.length >= 2) {
-      const valOf = (r, k) => k === "rinseDry" ? getRD(r) : k === "sers15" ? get15(r) : k === "mapping" ? getMap(r) : Number(r[k] || 0);
-      const avg = k => state.logs.reduce((a, b) => a + valOf(b, k), 0) / state.logs.length;
-      const sd = k => {
-        const m = avg(k);
-        return Math.sqrt(state.logs.reduce((a, b) => a + Math.pow(valOf(b, k) - m, 2), 0) / (state.logs.length - 1));
+    const sersRows = state.logs.filter(r => !isSpekRow(r));
+    const spekRows = state.logs.filter(r => isSpekRow(r));
+    if (sersRows.length >= 2 || spekRows.length >= 2) {
+      const statsOf = (arr, fn) => {
+        if (arr.length === 0) return "—";
+        const m = arr.reduce((a, b) => a + fn(b), 0) / arr.length;
+        if (arr.length < 2) return `${m.toFixed(1)}`;
+        const sd = Math.sqrt(arr.reduce((a, b) => a + Math.pow(fn(b) - m, 2), 0) / (arr.length - 1));
+        return `${m.toFixed(1)} &plusmn; ${sd.toFixed(1)}`;
       };
       html += `<tr class="summary-row">
-        <td colspan="3">Gennemsnit &plusmn; SD (n = ${state.logs.length})</td>
-        <td class="num">${avg("pre").toFixed(1)} &plusmn; ${sd("pre").toFixed(1)}</td>
-        <td class="num">${avg("soak").toFixed(1)} &plusmn; ${sd("soak").toFixed(1)}</td>
-        <td class="num">${avg("rinseDry").toFixed(1)} &plusmn; ${sd("rinseDry").toFixed(1)}</td>
-        <td class="num">${avg("post").toFixed(1)} &plusmn; ${sd("post").toFixed(1)}</td>
+        <td colspan="4">Gennemsnit &plusmn; SD (SERS: ${sersRows.length}, Spek: ${spekRows.length})</td>
+        <td class="num">${statsOf(sersRows, r => Number(r.pre || 0))}</td>
+        <td class="num">${statsOf(sersRows, r => Number(r.soak || 0))}</td>
+        <td class="num">${statsOf(sersRows, getRD)}</td>
+        <td class="num">${statsOf(sersRows, r => Number(r.post || 0))}</td>
         <td colspan="2"></td>
-        <td class="num">${avg("sers15").toFixed(1)} &plusmn; ${sd("sers15").toFixed(1)}</td>
+        <td class="num">${statsOf(sersRows, get15)}</td>
         <td colspan="2"></td>
-        <td class="num">${avg("mapping").toFixed(1)} &plusmn; ${sd("mapping").toFixed(1)}</td>
+        <td class="num">${statsOf(sersRows, getMap)}</td>
+        <td colspan="2"></td>
+        <td class="num">${statsOf(spekRows, getSpek)}</td>
         <td colspan="2"></td>
       </tr>`;
     }
@@ -1443,10 +1702,11 @@
   function exportCSV() {
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
-      "Nr", "Dato", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)",
+      "Nr", "Dato", "Spor", "Prøve-ID",
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "After-soak (s)",
       "15-pkt start", "15-pkt slut", "15-pkt (s)",
-      "Map start", "Map slut", "Map (s)", "Noter"
+      "Map start", "Map slut", "Map (s)",
+      "Spek start", "Spek slut", "Spek (s)", "Noter"
     ];
     const sep = ";";
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -1454,16 +1714,20 @@
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
     const getMap = r => Number(r.mapping || 0);
+    const getSpek = r => Number(r.spek || 0);
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
+      const sp = String(r.track || "").toLowerCase().includes("spek");
       lines.push([
-        i + 1, q(r.date), q(r.sampleId),
-        dk(r.pre), dk(r.soak), dk(getRD(r)), dk(r.post),
-        q(r.sers15StartTime || r.sersStartTime || ""), q(r.sers15EndTime || r.sersEndTime || ""), dk(get15(r)),
-        q(r.mapStartTime || ""), q(r.mapEndTime || ""), dk(getMap(r)), q(r.notes)
+        i + 1, q(r.date), q(r.track || "SERS (R6G)"), q(r.sampleId),
+        sp ? "" : dk(r.pre), sp ? "" : dk(r.soak), sp ? "" : dk(getRD(r)), sp ? "" : dk(r.post),
+        sp ? "" : q(r.sers15StartTime || r.sersStartTime || ""), sp ? "" : q(r.sers15EndTime || r.sersEndTime || ""), sp ? "" : dk(get15(r)),
+        sp ? "" : q(r.mapStartTime || ""), sp ? "" : q(r.mapEndTime || ""), sp ? "" : dk(getMap(r)),
+        sp ? q(r.spekStartTime || "") : "", sp ? q(r.spekEndTime || "") : "", sp ? dk(getSpek(r)) : "",
+        q(r.notes)
       ].join(sep));
     });
-    triggerDownload(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `SERS_Log_${state.room}_${fmtDate(nowMs())}.csv`);
+    triggerDownload(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" }), `SERS_Spek_Log_${state.room}_${fmtDate(nowMs())}.csv`);
   }
 
   function crc32(bytes) {
@@ -1516,39 +1780,53 @@
   function exportXLSX() {
     if (state.logs.length === 0) { alert("Ingen færdige prøver at eksportere endnu."); return; }
     const headers = [
-      "Nr", "Dato", "Prøve-ID",
-      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "t_post (s)",
+      "Nr", "Dato", "Spor", "Prøve-ID",
+      "t_pre (s)", "t_soak (s)", "t_skyl_toer (s)", "After-soak (s)",
       "15-pkt start", "15-pkt slut", "15-pkt (s)",
-      "Map start", "Map slut", "Map (s)", "Noter"
+      "Map start", "Map slut", "Map (s)",
+      "Spek start", "Spek slut", "Spek (s)", "Noter"
     ];
-    const colWidths = [5, 12, 16, 11, 11, 13, 11, 12, 12, 12, 12, 12, 12, 26];
+    const colWidths = [5, 12, 16, 16, 11, 11, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 26];
     const strC = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t>${xmlEsc(v)}</t></is></c>`;
     const numC = (r, v, s = 2) => `<c r="${r}" s="${s}"><v>${Number(v || 0)}</v></c>`;
     const fmlC = (r, f, s = 4) => `<c r="${r}" s="${s}"><f>${xmlEsc(f)}</f></c>`;
     const getRD = r => Number(r.rinseDry != null ? r.rinseDry : (Number(r.rinse || 0) + Number(r.dry || 0)));
     const get15 = r => Number(r.sers15 != null ? r.sers15 : (r.meas || 0));
     const getMap = r => Number(r.mapping || 0);
+    const getSpek = r => Number(r.spek || 0);
 
     let rowsXml = `<row r="1">` + headers.map((h, i) => strC(`${colLetter(i + 1)}1`, h, 1)).join("") + `</row>`;
     state.logs.forEach((r, idx) => {
       const rn = idx + 2;
-      rowsXml += `<row r="${rn}">` + [
-        numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.sampleId),
-        numC(`D${rn}`, r.pre), numC(`E${rn}`, r.soak), numC(`F${rn}`, getRD(r)), numC(`G${rn}`, r.post),
-        strC(`H${rn}`, r.sers15StartTime || r.sersStartTime || ""), strC(`I${rn}`, r.sers15EndTime || r.sersEndTime || ""), numC(`J${rn}`, get15(r)),
-        strC(`K${rn}`, r.mapStartTime || ""), strC(`L${rn}`, r.mapEndTime || ""), numC(`M${rn}`, getMap(r)),
-        strC(`N${rn}`, r.notes)
-      ].join("") + `</row>`;
+      const sp = String(r.track || "").toLowerCase().includes("spek");
+      const cells = [
+        numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.track || "SERS (R6G)"), strC(`D${rn}`, r.sampleId),
+        sp ? strC(`E${rn}`, "") : numC(`E${rn}`, r.pre),
+        sp ? strC(`F${rn}`, "") : numC(`F${rn}`, r.soak),
+        sp ? strC(`G${rn}`, "") : numC(`G${rn}`, getRD(r)),
+        sp ? strC(`H${rn}`, "") : numC(`H${rn}`, r.post),
+        strC(`I${rn}`, sp ? "" : (r.sers15StartTime || r.sersStartTime || "")),
+        strC(`J${rn}`, sp ? "" : (r.sers15EndTime || r.sersEndTime || "")),
+        sp ? strC(`K${rn}`, "") : numC(`K${rn}`, get15(r)),
+        strC(`L${rn}`, sp ? "" : (r.mapStartTime || "")),
+        strC(`M${rn}`, sp ? "" : (r.mapEndTime || "")),
+        sp ? strC(`N${rn}`, "") : numC(`N${rn}`, getMap(r)),
+        strC(`O${rn}`, sp ? (r.spekStartTime || "") : ""),
+        strC(`P${rn}`, sp ? (r.spekEndTime || "") : ""),
+        sp ? numC(`Q${rn}`, getSpek(r)) : strC(`Q${rn}`, ""),
+        strC(`R${rn}`, r.notes)
+      ];
+      rowsXml += `<row r="${rn}">` + cells.join("") + `</row>`;
     });
 
     const last = state.logs.length + 1;
     const meanR = last + 2, sdR = last + 3;
-    const tCols = ["D", "E", "F", "G", "J", "M"];
-    rowsXml += `<row r="${meanR}">` + strC(`C${meanR}`, "Gennemsnit", 3) +
-      tCols.map(c => fmlC(`${c}${meanR}`, `AVERAGE(${c}2:${c}${last})`, 4)).join("") + `</row>`;
+    const tCols = ["E", "F", "G", "H", "K", "N", "Q"];
+    rowsXml += `<row r="${meanR}">` + strC(`D${meanR}`, "Gennemsnit", 3) +
+      tCols.map(c => fmlC(`${c}${meanR}`, `IFERROR(AVERAGE(${c}2:${c}${last}),"")`, 4)).join("") + `</row>`;
     if (state.logs.length >= 2) {
-      rowsXml += `<row r="${sdR}">` + strC(`C${sdR}`, "Std. afv. (SD)", 3) +
-        tCols.map(c => fmlC(`${c}${sdR}`, `STDEV(${c}2:${c}${last})`, 4)).join("") + `</row>`;
+      rowsXml += `<row r="${sdR}">` + strC(`D${sdR}`, "Std. afv. (SD)", 3) +
+        tCols.map(c => fmlC(`${c}${sdR}`, `IFERROR(STDEV(${c}2:${c}${last}),"")`, 4)).join("") + `</row>`;
     }
 
     const colsXml = `<cols>` + colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("") + `</cols>`;
@@ -1567,7 +1845,7 @@
       { name: "xl/styles.xml", content: stylesXml },
       { name: "xl/worksheets/sheet1.xml", content: sheetXml }
     ]);
-    triggerDownload(blob, `SERS_Log_${state.room}_${fmtDate(nowMs())}.xlsx`);
+    triggerDownload(blob, `SERS_Spek_Log_${state.room}_${fmtDate(nowMs())}.xlsx`);
   }
 
   /* ==================== Init & Events ==================== */
@@ -1595,6 +1873,8 @@
     state.session = structuredClone(DEFAULT_SESSION);
     initialPollDone = false;
     knownMagnusUids = new Set();
+    knownHansUids = new Set();
+    cadenceBeepedForUid = null;
     lastActiveFp = "";
     lastLogsFp = "";
     loadRoomCache();
@@ -1616,6 +1896,24 @@
     } else {
       prompt("Send dette link til Magnus:", shareUrl);
     }
+  });
+
+  $("shareHansBtn").addEventListener("click", () => {
+    const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room)}&view=hans`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl)
+        .then(() => showToast(`🔗 Link til Hans kopieret (Rum: ${state.room})!`))
+        .catch(() => prompt("Send dette link til Hans:", shareUrl));
+    } else {
+      prompt("Send dette link til Hans:", shareUrl);
+    }
+  });
+
+  $("sendHansBtn").addEventListener("click", () => startSpekSample());
+  $("hansQuickStartBtn").addEventListener("click", () => {
+    const defName = (state.session.nextSampleId || PRESET_SAMPLES[0]).trim();
+    const chosen = prompt("Prøve-ID til Spek (uden R6G):", defName);
+    if (chosen && chosen.trim()) startSpekSample(chosen.trim());
   });
 
   $("nextSampleId").addEventListener("input", () => {
