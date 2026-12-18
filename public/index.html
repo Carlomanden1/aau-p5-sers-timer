@@ -1374,6 +1374,7 @@
     const now = nowMs();
     run.history = run.history || [];
     run.history.push({
+      track: run.track,
       stageIdx: run.stageIdx,
       stageStartMs: run.stageStartMs,
       recorded: { ...run.recorded },
@@ -1436,6 +1437,7 @@
     const now = nowMs();
     run.history = run.history || [];
     run.history.push({
+      track: run.track,
       stageIdx: run.stageIdx,
       stageStartMs: run.stageStartMs,
       recorded: { ...run.recorded },
@@ -1494,6 +1496,43 @@
     showToast(`✓ ${run.sampleId} (${entry.track}) gemt i fælles Excel-log`);
   }
 
+  function sendSpekToCarl(uid) {
+    const idx = state.active.findIndex(r => r.uid === uid);
+    if (idx === -1) return;
+    const run = state.active[idx];
+    if (Date.now() - (run.lastClickMs || 0) < 350) return;
+    run.lastClickMs = Date.now();
+    const now = nowMs();
+    run.history = run.history || [];
+    run.history.push({
+      track: run.track,
+      stageIdx: run.stageIdx,
+      stageStartMs: run.stageStartMs,
+      recorded: { ...run.recorded },
+      beepedStage: run.beepedStage
+    });
+    const st = getStagesFor(run)[run.stageIdx];
+    const elapsed = Math.round(((now - run.stageStartMs) / 1000) * 10) / 10;
+    if (st?.key === "spek") {
+      run.recorded.spek = Math.max(0, elapsed);
+      run.spekEndMs = now;
+      if (!run.spekStartMs) run.spekStartMs = run.stageStartMs;
+    } else if (st?.key) {
+      run.recorded[st.key] = Math.max(0, elapsed);
+      run.spekEndMs = now;
+    }
+    run.track = "spek_then_sers";
+    run.stageIdx = 1; // transitCarl
+    run.stageStartMs = now;
+    knownCarlFromHansUids.add(run.uid);
+    playHandoffChime();
+    lastActiveFp = "";
+    renderBoard();
+    tick();
+    postCloud({ action: "upsert_active", run });
+    showToast(`🚀 ${run.sampleId} sendt live op til Carl (klar til soaking)!`);
+  }
+
   function skipMappingAndSave(uid) {
     const idx = state.active.findIndex(r => r.uid === uid);
     if (idx === -1) return;
@@ -1504,6 +1543,7 @@
     const run = state.active.find(r => r.uid === uid);
     if (!run || !run.history || run.history.length === 0) return;
     const prev = run.history.pop();
+    if (prev.track) run.track = prev.track;
     run.stageIdx = prev.stageIdx;
     run.stageStartMs = prev.stageStartMs;
     run.recorded = prev.recorded;
@@ -1568,6 +1608,12 @@
     const directSoakBtn = st.key === "transitCarl"
       ? `<button type="button" class="mini-btn" data-act="directsoak" data-uid="${run.uid}" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;">Lagt direkte i R6G (spring pre-soak over)</button>`
       : "";
+    const sendToCarlBtn = (run.track === "spek" && st.key === "spek")
+      ? `<button type="button" class="sc-main-btn btn-handoff" data-act="sendtocarl" data-uid="${run.uid}">
+          <span>🚀 Afslut Spek → Send op til Carl (Soak)</span>
+          <small>Til 1-prøver (Ag 30 nm / 30/10): logger Spek-tid og sender prøven live til Carl</small>
+        </button>`
+      : "";
 
     return `
       <div class="sample-card" id="card_${run.uid}">
@@ -1589,6 +1635,7 @@
           <span>${st.btn}</span>
           <small>${st.btnSub}</small>
         </button>
+        ${sendToCarlBtn}
         <div class="sc-footer">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="mini-btn" data-act="undo" data-uid="${run.uid}" ${(!run.history || run.history.length === 0) ? "disabled" : ""}>&larr; Fortryd</button>
@@ -1684,6 +1731,7 @@
         else if (act === "del") deleteActiveSample(uid);
         else if (act === "skipmap") skipMappingAndSave(uid);
         else if (act === "directsoak") skipToSoak(uid);
+        else if (act === "sendtocarl") sendSpekToCarl(uid);
         else if (act === "startseq" && sample) startHansFirstSample(sample);
       });
     });
@@ -2198,7 +2246,11 @@
     }
   });
 
-  $("sendHansBtn").addEventListener("click", () => startSpekSample());
+  $("sendHansBtn").addEventListener("click", () => {
+    const sid = (state.session.nextSampleId || "").trim();
+    if (isHansFirstSample(sid)) startHansFirstSample(sid);
+    else startSpekSample();
+  });
   $("hansQuickStartBtn").addEventListener("click", () => {
     const defName = (state.session.nextSampleId || getPresetSamples()[0]).trim();
     const chosen = prompt("Prøve-ID til Spek (uden R6G):", defName);
