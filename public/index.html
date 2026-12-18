@@ -559,6 +559,7 @@
         <span>Rum:</span>
         <input id="roomInput" type="text" value="aau-p5" aria-label="Rumkode">
         <button id="roomApplyBtn" type="button">Skift</button>
+        <button id="roomR3Btn" type="button" title="Skift til sidste runde (aau-p5-r3: Hans først på Ag 30 nm &amp; 30/10)" style="background:#14b8a6;color:#fff;">Runde 3</button>
       </div>
       <button id="shareMagnusBtn" class="share-btn" type="button">🔗 Link: Magnus</button>
       <button id="shareHansBtn" class="share-btn hans-share" type="button">🔗 Link: Hans</button>
@@ -584,13 +585,13 @@
           <input id="nextSampleId" type="text" value="30/10 (start)" placeholder="Vælg prøve eller skriv navn">
         </div>
         <button id="startNewBtn" class="start-btn" type="button">+ Carl: Åbn vakuum &rarr; Start SERS + Hans</button>
-        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;color:var(--hans-dark);background:var(--hans-bg);border:1px solid #99f6e4;padding:8px 11px;border-radius:8px;cursor:pointer;">
+        <label id="autoHansWrap" style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:600;color:var(--hans-dark);background:var(--hans-bg);border:1px solid #99f6e4;padding:8px 11px;border-radius:8px;cursor:pointer;">
           <input id="autoHansToggle" type="checkbox" checked style="width:15px;height:15px;accent-color:var(--hans);">
           <span>Start også Hans (samme pose)</span>
         </label>
         <button id="sendHansBtn" class="mini-btn" type="button" style="border-color:#99f6e4;color:var(--hans-dark);background:var(--hans-bg);padding:9px 11px;">+ Kun Hans (Spek)</button>
       </div>
-      <div style="font-size:0.81rem; color:var(--muted); max-width:390px;">
+      <div id="launchHintText" style="font-size:0.81rem; color:var(--muted); max-width:390px;">
         <strong>Samme lufttid:</strong> Når du åbner posen (<code>00:00</code>), starter både Carls soak og Hans' <strong>luft-nedtælling (15 min = 5+10 min tør-luft)</strong> — Hans får automatisk lyd-noti når han skal starte Spek!
       </div>
     </div>
@@ -758,11 +759,28 @@
     }
   ];
 
+  const SEQ_STAGES = [
+    {
+      key: "spek", owner: "hans", short: "Spek 30m", label: "Trin 1: Spek FØRST (30 min — 1 prøve!)",
+      hint: "Enkeltprøve i refleksionsrummet (uden R6G). Mål refleksion FØRST — klik når færdig for at sende prøven op til Carl til soaking!",
+      btn: "✓ Afslut Spek → Send op til Carl (Soak)", btnSub: "Logger Spek-tid og sender prøven live til Carls skærm med lydsignal", btnClass: "btn-handoff"
+    },
+    {
+      key: "transitCarl", owner: "carl", short: "Fra Hans", label: "Trin 2: Klar fra Hans → Aflevering til Carl",
+      hint: "Hans er færdig med refleksion! Tag prøven op fra refleksionsrummet og klik når du starter 5 min pre-soak (eller læg direkte i R6G nedenfor).",
+      btn: "▶ Modtaget → Start Pre-soak (5 min)", btnSub: "Stopper overdragelses-ur og starter 5 min pre-soak", btnClass: "btn-carl"
+    },
+    ...STAGES
+  ];
+
   function getStagesFor(run) {
-    return run && run.track === "spek" ? SPEK_STAGES : STAGES;
+    if (!run) return STAGES;
+    if (run.track === "spek") return SPEK_STAGES;
+    if (run.track === "spek_then_sers") return SEQ_STAGES;
+    return STAGES;
   }
 
-  const PRESET_SAMPLES = [
+  const PRESET_SAMPLES_DEFAULT = [
     "30/10 (start)",
     "Ag 30 nm",
     "Ag 40 nm",
@@ -770,14 +788,50 @@
     "30/10 (slut)"
   ];
 
+  const PRESET_SAMPLES_R3 = [
+    "Ag 30 nm",
+    "Ag 40 nm",
+    "30/TiO₂/10",
+    "30/10"
+  ];
+
+  const R3_HANS_FIRST_SET = new Set(["Ag 30 nm", "30/10"]);
+
+  function isR3Room(room = state.room) {
+    const r = String(room || "").toLowerCase();
+    return r.endsWith("-r3") || r === "r3";
+  }
+
+  function getPresetSamples(room = state.room) {
+    return isR3Room(room) ? PRESET_SAMPLES_R3 : PRESET_SAMPLES_DEFAULT;
+  }
+
+  function isHansFirstSample(sampleId, room = state.room) {
+    return isR3Room(room) && R3_HANS_FIRST_SET.has(String(sampleId || "").trim());
+  }
+
+  function isOnlySpekItem(r) {
+    if (!r) return false;
+    if (r.track === "spek") return true;
+    const t = String(r.track || "").toLowerCase();
+    return t.includes("spek") && !t.includes("sers");
+  }
+
+  function hasSpekData(r) {
+    if (!r) return false;
+    return r.track === "spek" || r.track === "spek_then_sers" || String(r.track || "").toLowerCase().includes("spek");
+  }
+
   const DEFAULT_TARGETS = { pre: 300, soak: 1200, post: 600, raman: 1800, preSpek: 900, spek: 1800 };
-  const DEFAULT_SESSION = { nextSampleId: PRESET_SAMPLES[0], targetsVersion: 4, targets: { ...DEFAULT_TARGETS } };
+  function makeDefaultSession(room = "aau-p5") {
+    return { nextSampleId: getPresetSamples(room)[0], targetsVersion: 4, targets: { ...DEFAULT_TARGETS } };
+  }
 
   let state = {
     room: "aau-p5",
     view: "both",
     soundEnabled: true,
-    session: structuredClone(DEFAULT_SESSION),
+    session: makeDefaultSession("aau-p5"),
     active: [],
     logs: []
   };
@@ -790,6 +844,7 @@
   let initialPollDone = false;
   let knownMagnusUids = new Set();
   let knownHansUids = new Set();
+  let knownCarlFromHansUids = new Set();
   let cadenceBeepedForUid = null;
   let sessionSaveTimer = null;
   let activeEditTimers = {};
@@ -827,14 +882,16 @@
   }
 
   function loadRoomCache() {
+    state.session = makeDefaultSession(state.room);
     try {
       const c = JSON.parse(localStorage.getItem(`aau_p5_cache_${state.room}`) || "null");
       if (!c) return;
       if (c.session) {
+        const presets = getPresetSamples(state.room);
         const isV4 = (c.session.targetsVersion || 1) >= 4;
         const mergedTargets = isV4 ? { ...DEFAULT_TARGETS, ...(c.session.targets || {}) } : { ...DEFAULT_TARGETS };
-        const nextId = isV4 ? (c.session.nextSampleId || PRESET_SAMPLES[0]) : PRESET_SAMPLES[0];
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...c.session, nextSampleId: nextId, targetsVersion: 4, targets: mergedTargets };
+        const nextId = isV4 ? (c.session.nextSampleId || presets[0]) : presets[0];
+        state.session = { ...makeDefaultSession(state.room), ...c.session, nextSampleId: nextId, targetsVersion: 4, targets: mergedTargets };
       }
       if (Array.isArray(c.active)) state.active = c.active;
       if (Array.isArray(c.logs)) state.logs = c.logs;
@@ -939,38 +996,81 @@
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
   }
   function nextSampleName(curr) {
-    const isSpekItem = r => r && (r.track === "spek" || String(r.track || "").toLowerCase().includes("spek"));
+    const presets = getPresetSamples();
     const used = new Set([
-      ...state.active.filter(r => !isSpekItem(r)).map(r => r.sampleId),
-      ...state.logs.filter(r => !isSpekItem(r)).map(r => r.sampleId),
+      ...state.active.filter(r => !isOnlySpekItem(r)).map(r => r.sampleId),
+      ...state.logs.filter(r => !isOnlySpekItem(r)).map(r => r.sampleId),
       curr
     ]);
-    const nextPreset = PRESET_SAMPLES.find(name => !used.has(name));
+    const nextPreset = presets.find(name => !used.has(name));
     if (nextPreset) return nextPreset;
     const m = String(curr || "").match(/^(.*?)(\d+)$/);
     if (m) return m[1] + (parseInt(m[2], 10) + 1);
-    return curr ? `${curr} #2` : PRESET_SAMPLES[0];
+    return curr ? `${curr} #2` : presets[0];
+  }
+
+  function updateLaunchControls() {
+    const btn = $("startNewBtn");
+    const autoWrap = $("autoHansWrap");
+    const hint = $("launchHintText");
+    const r3Btn = $("roomR3Btn");
+    if (r3Btn) {
+      r3Btn.style.outline = isR3Room() ? "2px solid #fff" : "none";
+      r3Btn.textContent = isR3Room() ? "✓ Runde 3" : "Runde 3";
+    }
+    const sel = (state.session.nextSampleId || "").trim();
+    const hansFirst = isHansFirstSample(sel);
+    if (btn) {
+      if (hansFirst) {
+        btn.textContent = `🌈 Start Hans Spek først (${sel} — 1 prøve → Carl)`;
+        btn.style.background = "var(--hans)";
+      } else {
+        btn.textContent = "+ Carl: Åbn vakuum → Start SERS + Hans";
+        btn.style.background = "";
+      }
+    }
+    if (autoWrap) autoWrap.style.display = hansFirst ? "none" : "inline-flex";
+    if (hint) {
+      if (isR3Room()) {
+        hint.innerHTML = hansFirst
+          ? `<strong>Sidste runde (1 prøve — Hans først!):</strong> <code>${escHtml(sel)}</code> ligger i refleksionsrummet. Hans måler Spek først &rarr; trykker <em>Send op til Carl</em> &rarr; Carl får lyd-noti og starter soak!`
+          : `<strong>Sidste runde (2 prøver — normal):</strong> <code>${escHtml(sel || "Ag 40 / 30/TiO₂/10")}</code> kører parallelt som normalt (Carl soak + Hans Spek).`;
+      } else {
+        hint.innerHTML = `<strong>Samme lufttid:</strong> Når du åbner posen (<code>00:00</code>), starter både Carls soak og Hans' <strong>luft-nedtælling (15 min = 5+10 min tør-luft)</strong> — Hans får automatisk lyd-noti når han skal starte Spek!`;
+      }
+    }
   }
 
   function renderPresetChips() {
     const row = $("presetRow");
     if (!row) return;
-    const isSpekItem = r => r && (r.track === "spek" || String(r.track || "").toLowerCase().includes("spek"));
-    const activeSet = new Set(state.active.filter(r => !isSpekItem(r)).map(r => r.sampleId));
-    const doneSet = new Set(state.logs.filter(r => !isSpekItem(r)).map(r => r.sampleId));
-    const spekDoneSet = new Set(state.logs.filter(isSpekItem).map(r => r.sampleId));
+    const presets = getPresetSamples();
+    const activeSet = new Set(state.active.filter(r => !isOnlySpekItem(r)).map(r => r.sampleId));
+    const doneSet = new Set(state.logs.filter(r => !isOnlySpekItem(r)).map(r => r.sampleId));
+    const spekDoneSet = new Set([
+      ...state.logs.filter(hasSpekData).map(r => r.sampleId),
+      ...state.active.filter(r => r.track === "spek_then_sers" && r.stageIdx >= 1).map(r => r.sampleId)
+    ]);
     const currentSel = (state.session.nextSampleId || "").trim();
 
-    const donePresetCount = PRESET_SAMPLES.filter(n => doneSet.has(n)).length;
-    let html = `<span class="preset-label">Prøveliste (${donePresetCount}/${PRESET_SAMPLES.length} SERS):</span>`;
-    PRESET_SAMPLES.forEach(name => {
+    const donePresetCount = presets.filter(n => doneSet.has(n)).length;
+    const labelText = isR3Room()
+      ? `Sidste runde (${donePresetCount}/${presets.length} færdige):`
+      : `Prøveliste (${donePresetCount}/${presets.length} SERS):`;
+    let html = `<span class="preset-label">${labelText}</span>`;
+    presets.forEach(name => {
       let cls = "preset-chip";
       let icon = "○";
       if (doneSet.has(name)) { cls += " done"; icon = "✓"; }
       else if (activeSet.has(name)) { cls += " running"; icon = "●"; }
       if (currentSel === name) cls += " selected";
+      const r3Tag = isR3Room()
+        ? (isHansFirstSample(name)
+          ? ` <span style="font-size:0.68rem;padding:1px 5px;border-radius:999px;background:rgba(13,148,136,0.16);color:${currentSel === name ? "#fff" : "#0f766e"};">1× Hans→Carl</span>`
+          : ` <span style="font-size:0.68rem;opacity:0.75;">(normal)</span>`)
+        : "";
       const spMark = spekDoneSet.has(name) ? ` <span style="font-size:0.7rem;opacity:0.85;">(🌈✓)</span>` : "";
-      html += `<button type="button" class="${cls}" data-preset="${escHtml(name)}"><span>${icon}</span><span>${escHtml(name)}${spMark}</span></button>`;
+      html += `<button type="button" class="${cls}" data-preset="${escHtml(name)}"><span>${icon}</span><span>${escHtml(name)}${r3Tag}${spMark}</span></button>`;
     });
     row.innerHTML = html;
 
@@ -983,6 +1083,7 @@
         scheduleSessionSave();
       });
     });
+    updateLaunchControls();
   }
   function escHtml(s) {
     return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1037,10 +1138,11 @@
       }
 
       if (data.session && typeof data.session === "object") {
+        const presets = getPresetSamples();
         const isV4 = (data.session.targetsVersion || 1) >= 4;
         const mergedTargets = isV4 ? { ...DEFAULT_TARGETS, ...(data.session.targets || {}) } : { ...DEFAULT_TARGETS };
-        const nextId = isV4 ? (data.session.nextSampleId || PRESET_SAMPLES[0]) : PRESET_SAMPLES[0];
-        state.session = { ...structuredClone(DEFAULT_SESSION), ...data.session, nextSampleId: nextId, targetsVersion: 4, targets: mergedTargets };
+        const nextId = isV4 ? (data.session.nextSampleId || presets[0]) : presets[0];
+        state.session = { ...makeDefaultSession(state.room), ...data.session, nextSampleId: nextId, targetsVersion: 4, targets: mergedTargets };
         syncSessionInputsFromState();
         if (!isV4) scheduleSessionSave();
       }
@@ -1048,6 +1150,7 @@
       const serverActive = Array.isArray(data.active) ? data.active : [];
       const currentMagnusPost = new Set(serverActive.filter(r => getStagesFor(r)[r.stageIdx]?.key === "post").map(r => r.uid));
       const currentHansPre = new Set(serverActive.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "hans").map(r => r.uid));
+      const currentCarlFromHans = new Set(serverActive.filter(r => getStagesFor(r)[r.stageIdx]?.key === "transitCarl").map(r => r.uid));
       if (initialPollDone) {
         serverActive.forEach(r => {
           const st = getStagesFor(r)[r.stageIdx];
@@ -1060,13 +1163,20 @@
           if (st?.owner === "hans" && !knownHansUids.has(r.uid)) {
             if (state.view === "hans" || state.view === "both") {
               playHandoffChime();
-              showToast(`🌈 Ny ren prøve til Spek (uden R6G): ${r.sampleId}!`);
+              showToast(`🌈 Ny prøve til Spek: ${r.sampleId}!`);
+            }
+          }
+          if (st?.key === "transitCarl" && !knownCarlFromHansUids.has(r.uid)) {
+            if (state.view === "carl" || state.view === "both") {
+              playHandoffChime();
+              showToast(`🧪 HANS FÆRDIG MED SPEK: ${r.sampleId} er på vej op til Carl til soaking!`);
             }
           }
         });
       }
       knownMagnusUids = currentMagnusPost;
       knownHansUids = currentHansPre;
+      knownCarlFromHansUids = currentCarlFromHans;
 
       const localBeepMap = new Map(state.active.map(r => [r.uid, r.beepedStage]));
       const activeFocused = document.activeElement;
@@ -1119,13 +1229,14 @@
   }
 
   function syncSessionInputsFromState() {
+    const presets = getPresetSamples();
     const focused = document.activeElement;
     const ns = $("nextSampleId");
     // Auto-migrate legacy default "Prøve_1" to first preset sample if no samples have been run yet
     if (state.session.nextSampleId === "Prøve_1" && state.active.length === 0 && state.logs.length === 0) {
-      state.session.nextSampleId = PRESET_SAMPLES[0];
+      state.session.nextSampleId = presets[0];
     }
-    if (ns && ns !== focused) ns.value = state.session.nextSampleId ?? PRESET_SAMPLES[0];
+    if (ns && ns !== focused) ns.value = state.session.nextSampleId ?? presets[0];
     Object.keys(DEFAULT_TARGETS).forEach(k => {
       const el = $("tgt_" + k);
       if (el && el !== focused) el.value = state.session.targets[k] ?? DEFAULT_TARGETS[k];
@@ -1134,9 +1245,46 @@
   }
 
   /* ==================== Sample Run Actions ==================== */
+  function startHansFirstSample(customId = null) {
+    const now = nowMs();
+    const presets = getPresetSamples();
+    const sid = (customId != null ? customId : (state.session.nextSampleId || "")).trim() || presets[0];
+    const run = {
+      uid: `seq_${now}_${Math.floor(Math.random() * 10000)}`,
+      track: "spek_then_sers",
+      sampleId: sid,
+      notes: "1 prøve: Hans Spek først → Carl Soak → Magnus Raman",
+      stageIdx: 0,
+      runStartMs: now,
+      stageStartMs: now,
+      spekStartMs: now,
+      recorded: {},
+      history: [],
+      beepedStage: -1,
+      lastClickMs: Date.now()
+    };
+    state.active.push(run);
+    knownHansUids.add(run.uid);
+
+    state.session.nextSampleId = nextSampleName(sid);
+    $("nextSampleId").value = state.session.nextSampleId;
+
+    playBeep(1);
+    lastActiveFp = "";
+    renderPresetChips();
+    renderBoard();
+    tick();
+    postCloud({ action: "upsert_active", run, session: state.session });
+    showToast(`🌈 Hans Spek startet på ${sid} (1 prøve — sendes til Carl når Spek er færdig!)`);
+  }
+
   function startNewSample() {
     const now = nowMs();
     const sid = (state.session.nextSampleId || "").trim() || `Prøve_${state.logs.length + state.active.length + 1}`;
+    if (isHansFirstSample(sid)) {
+      startHansFirstSample(sid);
+      return;
+    }
     const alsoHans = $("autoHansToggle") ? $("autoHansToggle").checked : true;
     const run = {
       uid: `r_${now}_${Math.floor(Math.random() * 10000)}`,
@@ -1190,7 +1338,7 @@
   function startSpekSample(customId = null) {
     const now = nowMs();
     let sid = (customId != null ? customId : (state.session.nextSampleId || "")).trim();
-    if (!sid) sid = PRESET_SAMPLES[0];
+    if (!sid) sid = getPresetSamples()[0];
     const run = {
       uid: `sp_${now}_${Math.floor(Math.random() * 10000)}`,
       track: "spek",
@@ -1238,6 +1386,7 @@
 
     if (run.stageIdx < stages.length - 1) {
       if (st.key === "sers15") run.sers15EndMs = now;
+      if (st.key === "spek") run.spekEndMs = now;
       run.stageIdx += 1;
       run.stageStartMs = now;
       const nextKey = stages[run.stageIdx]?.key;
@@ -1245,11 +1394,15 @@
       if (nextKey === "mapping") run.mapStartMs = now;
       if (nextKey === "spek") run.spekStartMs = now;
       const handedToMagnus = nextKey === "post";
+      const handedToCarl = nextKey === "transitCarl";
       if (handedToMagnus) {
         knownMagnusUids.add(run.uid);
         run.postStartMs = now;
       }
-      if (handedToMagnus) playHandoffChime();
+      if (handedToCarl) {
+        knownCarlFromHansUids.add(run.uid);
+      }
+      if (handedToMagnus || handedToCarl) playHandoffChime();
       else playBeep(1);
       lastActiveFp = "";
       renderBoard();
@@ -1257,6 +1410,8 @@
       postCloud({ action: "upsert_active", run });
       if (handedToMagnus) {
         showToast(`🚀 ${run.sampleId} sendt live til Magnus (10 min after-soak løber!)`);
+      } else if (handedToCarl) {
+        showToast(`🚀 ${run.sampleId} sendt live op til Carl (klar til soaking!)`);
       } else if (nextKey === "sers15") {
         showToast(`🔬 15 punkter startet på ${run.sampleId} kl. ${fmtTime(now)}`);
       } else if (nextKey === "preMap") {
@@ -1271,31 +1426,61 @@
     }
   }
 
+  function skipToSoak(uid) {
+    const idx = state.active.findIndex(r => r.uid === uid);
+    if (idx === -1) return;
+    const run = state.active[idx];
+    const stages = getStagesFor(run);
+    const soakIdx = stages.findIndex(s => s.key === "soak");
+    if (soakIdx === -1 || run.stageIdx >= soakIdx) return;
+    const now = nowMs();
+    run.history = run.history || [];
+    run.history.push({
+      stageIdx: run.stageIdx,
+      stageStartMs: run.stageStartMs,
+      recorded: { ...run.recorded },
+      beepedStage: run.beepedStage
+    });
+    const st = stages[run.stageIdx];
+    const elapsed = Math.round(((now - run.stageStartMs) / 1000) * 10) / 10;
+    run.recorded[st.key] = Math.max(0, elapsed);
+    run.recorded.pre = 0;
+    run.stageIdx = soakIdx;
+    run.stageStartMs = now;
+    playBeep(1);
+    lastActiveFp = "";
+    renderBoard();
+    tick();
+    postCloud({ action: "upsert_active", run });
+    showToast(`🧪 ${run.sampleId} lagt direkte i R6G — 20 min soak startet!`);
+  }
+
   function finishAndSaveSample(idx, now, skippedMapping = false) {
     const run = state.active[idx];
     if (!run) return;
-    const isSpek = run.track === "spek";
+    const isOnlySpek = run.track === "spek";
+    const isSeq = run.track === "spek_then_sers";
     const entry = {
       id: now,
-      track: isSpek ? "Spek (uden R6G)" : "SERS (R6G)",
+      track: isOnlySpek ? "Spek (uden R6G)" : isSeq ? "Spek→SERS (1 prøve)" : "SERS (R6G)",
       date: fmtDate(run.runStartMs),
       startTime: fmtTime(run.runStartMs),
-      sers15StartTime: isSpek ? "" : (run.sers15StartMs ? fmtTime(run.sers15StartMs) : ""),
-      sers15EndTime: isSpek ? "" : (run.sers15EndMs ? fmtTime(run.sers15EndMs) : ""),
-      mapStartTime: (isSpek || skippedMapping) ? "" : (run.mapStartMs ? fmtTime(run.mapStartMs) : ""),
-      mapEndTime: (isSpek || skippedMapping) ? "" : fmtTime(now),
-      spekStartTime: isSpek ? (run.spekStartMs ? fmtTime(run.spekStartMs) : fmtTime(run.runStartMs)) : "",
-      spekEndTime: isSpek ? fmtTime(now) : "",
+      sers15StartTime: isOnlySpek ? "" : (run.sers15StartMs ? fmtTime(run.sers15StartMs) : ""),
+      sers15EndTime: isOnlySpek ? "" : (run.sers15EndMs ? fmtTime(run.sers15EndMs) : ""),
+      mapStartTime: (isOnlySpek || skippedMapping) ? "" : (run.mapStartMs ? fmtTime(run.mapStartMs) : ""),
+      mapEndTime: (isOnlySpek || skippedMapping) ? "" : fmtTime(now),
+      spekStartTime: (isOnlySpek || isSeq) ? (run.spekStartMs ? fmtTime(run.spekStartMs) : fmtTime(run.runStartMs)) : "",
+      spekEndTime: isOnlySpek ? fmtTime(now) : (isSeq && run.spekEndMs ? fmtTime(run.spekEndMs) : ""),
       endTime: fmtTime(now),
       sampleId: run.sampleId,
-      pre: isSpek ? 0 : (run.recorded.pre ?? 0),
-      soak: isSpek ? 0 : (run.recorded.soak ?? 0),
-      rinseDry: isSpek ? 0 : (run.recorded.rinseDry ?? 0),
-      post: isSpek ? 0 : (run.recorded.post ?? 0),
-      sers15: isSpek ? 0 : (run.recorded.sers15 ?? 0),
-      mapping: (isSpek || skippedMapping) ? 0 : (run.recorded.mapping ?? 0),
-      preSpek: isSpek ? (run.recorded.preSpek ?? 0) : 0,
-      spek: isSpek ? (run.recorded.spek ?? 0) : 0,
+      pre: isOnlySpek ? 0 : (run.recorded.pre ?? 0),
+      soak: isOnlySpek ? 0 : (run.recorded.soak ?? 0),
+      rinseDry: isOnlySpek ? 0 : (run.recorded.rinseDry ?? 0),
+      post: isOnlySpek ? 0 : (run.recorded.post ?? 0),
+      sers15: isOnlySpek ? 0 : (run.recorded.sers15 ?? 0),
+      mapping: (isOnlySpek || skippedMapping) ? 0 : (run.recorded.mapping ?? 0),
+      preSpek: isOnlySpek ? (run.recorded.preSpek ?? 0) : 0,
+      spek: (isOnlySpek || isSeq) ? (run.recorded.spek ?? 0) : 0,
       notes: run.notes || ""
     };
     state.logs.push(entry);
@@ -1380,6 +1565,9 @@
     const skipMapBtn = st.key === "preMap"
       ? `<button type="button" class="mini-btn" data-act="skipmap" data-uid="${run.uid}" style="border-color:#86efac;color:#166534;background:#f0fdf4;">Spring mapping over &amp; Gem</button>`
       : "";
+    const directSoakBtn = st.key === "transitCarl"
+      ? `<button type="button" class="mini-btn" data-act="directsoak" data-uid="${run.uid}" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;">Lagt direkte i R6G (spring pre-soak over)</button>`
+      : "";
 
     return `
       <div class="sample-card" id="card_${run.uid}">
@@ -1387,7 +1575,7 @@
           <span class="sc-title">${escHtml(run.sampleId)}</span>
           <span class="sc-badge ${badgeCls}">${st.label}</span>
         </div>
-        <div class="mini-steps" style="${isHans ? "grid-template-columns:repeat(2,1fr);" : ""}">${miniStepsHtml}</div>
+        <div class="mini-steps" style="${run.track === "spek" ? "grid-template-columns:repeat(2,1fr);" : ""}">${miniStepsHtml}</div>
         <div class="sc-clock-row">
           <div class="sc-clock" id="clk_${run.uid}">00:00.0</div>
           <div class="sc-target" id="tgt_${run.uid}">—</div>
@@ -1404,7 +1592,7 @@
         <div class="sc-footer">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="mini-btn" data-act="undo" data-uid="${run.uid}" ${(!run.history || run.history.length === 0) ? "disabled" : ""}>&larr; Fortryd</button>
-            ${skipMapBtn}
+            ${skipMapBtn}${directSoakBtn}
           </div>
           <button type="button" class="mini-btn danger" data-act="del" data-uid="${run.uid}">Annullér</button>
         </div>
@@ -1462,17 +1650,41 @@
       ? magnusRuns.map(buildSampleCardHTML).join("")
       : `<div class="station-empty">Afventer SERS-prøver fra Carl...<br>Så snart Carl klikker <em>Tør &rarr; Aflevér til Magnus</em>, dukker prøven automatisk op her med <code>10 min</code> after-soak.</div>`;
 
-    $("hansBody").innerHTML = hansRuns.length
+    let hansQuickR3Html = "";
+    if (isR3Room()) {
+      const seqUsed = new Set([
+        ...state.active.filter(r => !isOnlySpekItem(r)).map(r => r.sampleId),
+        ...state.logs.filter(r => !isOnlySpekItem(r)).map(r => r.sampleId)
+      ]);
+      const hansFirstList = Array.from(R3_HANS_FIRST_SET);
+      const btns = hansFirstList.map(name => {
+        const used = seqUsed.has(name);
+        return `<button type="button" class="mini-btn" data-act="startseq" data-sample="${escHtml(name)}" ${used ? "disabled" : ""} style="${used ? "opacity:0.55;" : "border-color:#0d9488;background:#0d9488;color:#fff;font-weight:700;"}">${used ? "✓ " + escHtml(name) + " startet" : "▶ Start " + escHtml(name) + " (Spek → Carl)"}</button>`;
+      }).join("");
+      hansQuickR3Html = `
+        <div style="background:var(--hans-bg);border:1px solid #99f6e4;border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:0.75rem;font-weight:700;color:var(--hans-dark);text-transform:uppercase;">
+            Sidste runde — 1-prøve start fra refleksionsrummet (Hans &rarr; Carl):
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${btns}</div>
+        </div>`;
+    }
+
+    $("hansBody").innerHTML = hansQuickR3Html + (hansRuns.length
       ? hansRuns.map(buildSampleCardHTML).join("")
-      : `<div class="station-empty">Ingen aktive Spek-målinger.<br>Carl sender en ren prøve <em>uden R6G</em>, eller klik <strong>+ Ny Spek</strong> i toppen her for at starte selv (30 min mål).</div>`;
+      : `<div class="station-empty">${isR3Room()
+          ? "Klar til <strong>Ag 30 nm</strong> eller <strong>30/10</strong> ovenfor (Hans først &rarr; sendes til Carl), eller afventer normal parallel prøve fra Carl (Ag 40 nm / 30/TiO₂/10)."
+          : "Ingen aktive Spek-målinger.<br>Carl sender en ren prøve <em>uden R6G</em>, eller klik <strong>+ Ny Spek</strong> i toppen her for at starte selv (30 min mål)."}</div>`);
 
     document.querySelectorAll("#board button[data-act]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const { act, uid } = btn.dataset;
+        const { act, uid, sample } = btn.dataset;
         if (act === "next") advanceSample(uid);
         else if (act === "undo") undoSample(uid);
         else if (act === "del") deleteActiveSample(uid);
         else if (act === "skipmap") skipMappingAndSave(uid);
+        else if (act === "directsoak") skipToSoak(uid);
+        else if (act === "startseq" && sample) startHansFirstSample(sample);
       });
     });
 
@@ -1495,15 +1707,30 @@
     if (!banner) return;
     const carlBusy = state.active.some(r => getStagesFor(r)[r.stageIdx]?.owner === "carl");
     const magnusRuns = state.active.filter(r => getStagesFor(r)[r.stageIdx]?.owner === "magnus");
+    const hansSeqRuns = state.active.filter(r => r.track === "spek_then_sers" && getStagesFor(r)[r.stageIdx]?.owner === "hans");
 
     if (carlBusy) {
+      const waitingFromHans = state.active.find(r => getStagesFor(r)[r.stageIdx]?.key === "transitCarl");
+      if (waitingFromHans) {
+        banner.className = "cadence-banner go-now";
+        banner.innerHTML = `<span>🧪 <strong>${escHtml(waitingFromHans.sampleId)} er klar fra Hans (refleksion færdig)!</strong> Overtag prøven og klik <em>Modtaget &rarr; Start Pre-soak</em> i Carls station.</span>`;
+        return;
+      }
       banner.className = "cadence-banner";
-      banner.innerHTML = `<span>🧪 Carl har en aktiv SERS-soak i gang &bull; Husk at sende en ren prøve <strong>uden R6G</strong> til Hans når Magnus starter Raman.</span>`;
+      banner.innerHTML = `<span>🧪 Carl har en aktiv SERS-soak i gang &bull; Husk at sende en ren prøve <strong>uden R6G</strong> til Hans på de normale 2-prøver.</span>`;
+      return;
+    }
+    if (magnusRuns.length === 0 && hansSeqRuns.length > 0) {
+      const hs = hansSeqRuns[0];
+      banner.className = "cadence-banner soon";
+      banner.innerHTML = `<span>🌈 Hans måler refleksion på <strong>${escHtml(hs.sampleId)}</strong> (1 prøve) — du får automatisk lyd-noti når den sendes op til Carl til soaking!</span>`;
       return;
     }
     if (magnusRuns.length === 0) {
       banner.className = "cadence-banner";
-      banner.innerHTML = `<span>⏱️ Klar til næste prøve: Carl (5 + 20 + 10 = 35 min) &rarr; Magnus (30 min Raman) &bull; Hans måler Spek (30 min, uden R6G) imens.</span>`;
+      banner.innerHTML = isR3Room()
+        ? `<span>⏱️ <strong>Sidste runde (<code>aau-p5-r3</code>):</strong> Start med <strong>Ag 30 nm</strong> hos Hans (1 prøve: Spek &rarr; Carl &rarr; Magnus), derefter normal <strong>Ag 40 nm</strong> &amp; <strong>30/TiO₂/10</strong>, og til sidst <strong>30/10</strong> (Hans &rarr; Carl &rarr; Magnus).</span>`
+        : `<span>⏱️ Klar til næste prøve: Carl (5 + 20 + 10 = 35 min) &rarr; Magnus (30 min Raman) &bull; Hans måler Spek (30 min, uden R6G) imens.</span>`;
       return;
     }
     // Find latest sample handed off to Magnus
@@ -1596,6 +1823,10 @@
             if (cardEl) cardEl.className = "sample-card status-over";
           }
         }
+      } else if (st.key === "transitCarl") {
+        if (tgtEl) tgtEl.innerHTML = `Klar fra Hans (Spek: ${fmtMMSS(run.recorded?.spek || 0)})<br>Overtag &amp; start soak`;
+        if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar at-target"; }
+        if (cardEl) cardEl.className = "sample-card status-target";
       } else if (st.key === "rinseDry") {
         if (tgtEl) tgtEl.innerHTML = `Dyp 5–10 s &rarr; N₂-tør 15–20 s<br>Total: ${fmtMMSS(total)}`;
         if (barEl) { barEl.style.width = "100%"; barEl.className = "progress-bar"; }
@@ -1643,40 +1874,46 @@
     const getMap = r => Number(r.mapping || 0);
     const getPreSpek = r => Number(r.preSpek || 0);
     const getSpek = r => Number(r.spek || 0);
-    const isSpekRow = r => String(r.track || "").toLowerCase().includes("spek");
+    const isOnlySpekRow = r => isOnlySpekItem(r);
+    const hasSpekRow = r => hasSpekData(r);
 
     let html = "";
     state.logs.forEach((r, i) => {
-      const sp = isSpekRow(r);
-      const trackBadge = sp
-        ? `<span style="background:var(--hans-bg);color:var(--hans-dark);border:1px solid #99f6e4;padding:1px 6px;border-radius:999px;font-size:0.74rem;font-weight:700;">Spek</span>`
-        : `<span style="background:var(--magnus-bg);color:var(--magnus-dark);border:1px solid #ddd6fe;padding:1px 6px;border-radius:999px;font-size:0.74rem;font-weight:700;">SERS</span>`;
+      const onlySp = isOnlySpekRow(r);
+      const hasSp = hasSpekRow(r);
+      const isBoth = hasSp && !onlySp;
+      const trackBadge = isBoth
+        ? `<span style="background:linear-gradient(90deg,var(--hans-bg),var(--magnus-bg));color:#0f766e;border:1px solid #5eead4;padding:1px 6px;border-radius:999px;font-size:0.72rem;font-weight:700;white-space:nowrap;">Spek&rarr;SERS</span>`
+        : onlySp
+          ? `<span style="background:var(--hans-bg);color:var(--hans-dark);border:1px solid #99f6e4;padding:1px 6px;border-radius:999px;font-size:0.74rem;font-weight:700;">Spek</span>`
+          : `<span style="background:var(--magnus-bg);color:var(--magnus-dark);border:1px solid #ddd6fe;padding:1px 6px;border-radius:999px;font-size:0.74rem;font-weight:700;">SERS</span>`;
       html += `<tr>
         <td>${i + 1}</td>
         <td>${escHtml(r.date)}</td>
         <td>${trackBadge}</td>
         <td><strong>${escHtml(r.sampleId)}</strong></td>
-        <td class="num">${sp ? "—" : Number(r.pre || 0).toFixed(1)}</td>
-        <td class="num">${sp ? "—" : Number(r.soak || 0).toFixed(1)}</td>
-        <td class="num">${sp ? "—" : getRD(r).toFixed(1)}</td>
-        <td class="num">${sp ? "—" : Number(r.post || 0).toFixed(1)}</td>
-        <td class="num">${sp ? "—" : escHtml(r.sers15StartTime || r.sersStartTime || "—")}</td>
-        <td class="num">${sp ? "—" : escHtml(r.sers15EndTime || r.sersEndTime || "—")}</td>
-        <td class="num">${sp ? "—" : get15(r).toFixed(1)}</td>
-        <td class="num">${sp ? "—" : escHtml(r.mapStartTime || "—")}</td>
-        <td class="num">${sp ? "—" : escHtml(r.mapEndTime || "—")}</td>
-        <td class="num">${sp ? "—" : getMap(r).toFixed(1)}</td>
-        <td class="num">${sp ? getPreSpek(r).toFixed(1) : "—"}</td>
-        <td class="num">${sp ? escHtml(r.spekStartTime || "—") : "—"}</td>
-        <td class="num">${sp ? escHtml(r.spekEndTime || "—") : "—"}</td>
-        <td class="num">${sp ? getSpek(r).toFixed(1) : "—"}</td>
+        <td class="num">${onlySp ? "—" : Number(r.pre || 0).toFixed(1)}</td>
+        <td class="num">${onlySp ? "—" : Number(r.soak || 0).toFixed(1)}</td>
+        <td class="num">${onlySp ? "—" : getRD(r).toFixed(1)}</td>
+        <td class="num">${onlySp ? "—" : Number(r.post || 0).toFixed(1)}</td>
+        <td class="num">${onlySp ? "—" : escHtml(r.sers15StartTime || r.sersStartTime || "—")}</td>
+        <td class="num">${onlySp ? "—" : escHtml(r.sers15EndTime || r.sersEndTime || "—")}</td>
+        <td class="num">${onlySp ? "—" : get15(r).toFixed(1)}</td>
+        <td class="num">${onlySp ? "—" : escHtml(r.mapStartTime || "—")}</td>
+        <td class="num">${onlySp ? "—" : escHtml(r.mapEndTime || "—")}</td>
+        <td class="num">${onlySp ? "—" : getMap(r).toFixed(1)}</td>
+        <td class="num">${onlySp ? getPreSpek(r).toFixed(1) : "—"}</td>
+        <td class="num">${hasSp ? escHtml(r.spekStartTime || "—") : "—"}</td>
+        <td class="num">${hasSp ? escHtml(r.spekEndTime || "—") : "—"}</td>
+        <td class="num">${hasSp ? getSpek(r).toFixed(1) : "—"}</td>
         <td><input class="cell-note" data-idx="${i}" data-field="notes" value="${escHtml(r.notes)}" placeholder="note"></td>
         <td><button class="del-row" data-del="${i}" title="Slet række">&times;</button></td>
       </tr>`;
     });
 
-    const sersRows = state.logs.filter(r => !isSpekRow(r));
-    const spekRows = state.logs.filter(r => isSpekRow(r));
+    const sersRows = state.logs.filter(r => !isOnlySpekRow(r));
+    const preSpekRows = state.logs.filter(r => isOnlySpekRow(r));
+    const spekRows = state.logs.filter(r => hasSpekRow(r));
     if (sersRows.length >= 2 || spekRows.length >= 2) {
       const statsOf = (arr, fn) => {
         if (arr.length === 0) return "—";
@@ -1695,7 +1932,7 @@
         <td class="num">${statsOf(sersRows, get15)}</td>
         <td colspan="2"></td>
         <td class="num">${statsOf(sersRows, getMap)}</td>
-        <td class="num">${statsOf(spekRows, getPreSpek)}</td>
+        <td class="num">${statsOf(preSpekRows, getPreSpek)}</td>
         <td colspan="2"></td>
         <td class="num">${statsOf(spekRows, getSpek)}</td>
         <td colspan="2"></td>
@@ -1758,13 +1995,14 @@
     const getSpek = r => Number(r.spek || 0);
     const lines = [headers.map(q).join(sep)];
     state.logs.forEach((r, i) => {
-      const sp = String(r.track || "").toLowerCase().includes("spek");
+      const onlySp = isOnlySpekItem(r);
+      const hasSp = hasSpekData(r);
       lines.push([
         i + 1, q(r.date), q(r.track || "SERS (R6G)"), q(r.sampleId),
-        sp ? "" : dk(r.pre), sp ? "" : dk(r.soak), sp ? "" : dk(getRD(r)), sp ? "" : dk(r.post),
-        sp ? "" : q(r.sers15StartTime || r.sersStartTime || ""), sp ? "" : q(r.sers15EndTime || r.sersEndTime || ""), sp ? "" : dk(get15(r)),
-        sp ? "" : q(r.mapStartTime || ""), sp ? "" : q(r.mapEndTime || ""), sp ? "" : dk(getMap(r)),
-        sp ? dk(getPreSpek(r)) : "", sp ? q(r.spekStartTime || "") : "", sp ? q(r.spekEndTime || "") : "", sp ? dk(getSpek(r)) : "",
+        onlySp ? "" : dk(r.pre), onlySp ? "" : dk(r.soak), onlySp ? "" : dk(getRD(r)), onlySp ? "" : dk(r.post),
+        onlySp ? "" : q(r.sers15StartTime || r.sersStartTime || ""), onlySp ? "" : q(r.sers15EndTime || r.sersEndTime || ""), onlySp ? "" : dk(get15(r)),
+        onlySp ? "" : q(r.mapStartTime || ""), onlySp ? "" : q(r.mapEndTime || ""), onlySp ? "" : dk(getMap(r)),
+        onlySp ? dk(getPreSpek(r)) : "", hasSp ? q(r.spekStartTime || "") : "", hasSp ? q(r.spekEndTime || "") : "", hasSp ? dk(getSpek(r)) : "",
         q(r.notes)
       ].join(sep));
     });
@@ -1840,23 +2078,24 @@
     let rowsXml = `<row r="1">` + headers.map((h, i) => strC(`${colLetter(i + 1)}1`, h, 1)).join("") + `</row>`;
     state.logs.forEach((r, idx) => {
       const rn = idx + 2;
-      const sp = String(r.track || "").toLowerCase().includes("spek");
+      const onlySp = isOnlySpekItem(r);
+      const hasSp = hasSpekData(r);
       const cells = [
         numC(`A${rn}`, idx + 1, 0), strC(`B${rn}`, r.date), strC(`C${rn}`, r.track || "SERS (R6G)"), strC(`D${rn}`, r.sampleId),
-        sp ? strC(`E${rn}`, "") : numC(`E${rn}`, r.pre),
-        sp ? strC(`F${rn}`, "") : numC(`F${rn}`, r.soak),
-        sp ? strC(`G${rn}`, "") : numC(`G${rn}`, getRD(r)),
-        sp ? strC(`H${rn}`, "") : numC(`H${rn}`, r.post),
-        strC(`I${rn}`, sp ? "" : (r.sers15StartTime || r.sersStartTime || "")),
-        strC(`J${rn}`, sp ? "" : (r.sers15EndTime || r.sersEndTime || "")),
-        sp ? strC(`K${rn}`, "") : numC(`K${rn}`, get15(r)),
-        strC(`L${rn}`, sp ? "" : (r.mapStartTime || "")),
-        strC(`M${rn}`, sp ? "" : (r.mapEndTime || "")),
-        sp ? strC(`N${rn}`, "") : numC(`N${rn}`, getMap(r)),
-        sp ? numC(`O${rn}`, getPreSpek(r)) : strC(`O${rn}`, ""),
-        strC(`P${rn}`, sp ? (r.spekStartTime || "") : ""),
-        strC(`Q${rn}`, sp ? (r.spekEndTime || "") : ""),
-        sp ? numC(`R${rn}`, getSpek(r)) : strC(`R${rn}`, ""),
+        onlySp ? strC(`E${rn}`, "") : numC(`E${rn}`, r.pre),
+        onlySp ? strC(`F${rn}`, "") : numC(`F${rn}`, r.soak),
+        onlySp ? strC(`G${rn}`, "") : numC(`G${rn}`, getRD(r)),
+        onlySp ? strC(`H${rn}`, "") : numC(`H${rn}`, r.post),
+        strC(`I${rn}`, onlySp ? "" : (r.sers15StartTime || r.sersStartTime || "")),
+        strC(`J${rn}`, onlySp ? "" : (r.sers15EndTime || r.sersEndTime || "")),
+        onlySp ? strC(`K${rn}`, "") : numC(`K${rn}`, get15(r)),
+        strC(`L${rn}`, onlySp ? "" : (r.mapStartTime || "")),
+        strC(`M${rn}`, onlySp ? "" : (r.mapEndTime || "")),
+        onlySp ? strC(`N${rn}`, "") : numC(`N${rn}`, getMap(r)),
+        onlySp ? numC(`O${rn}`, getPreSpek(r)) : strC(`O${rn}`, ""),
+        strC(`P${rn}`, hasSp ? (r.spekStartTime || "") : ""),
+        strC(`Q${rn}`, hasSp ? (r.spekEndTime || "") : ""),
+        hasSp ? numC(`R${rn}`, getSpek(r)) : strC(`R${rn}`, ""),
         strC(`S${rn}`, r.notes)
       ];
       rowsXml += `<row r="${rn}">` + cells.join("") + `</row>`;
@@ -1906,17 +2145,21 @@
   }
   updateUrlParams();
 
-  $("roomApplyBtn").addEventListener("click", () => {
-    const nextRoom = sanitizeRoom($("roomInput").value);
+  function switchRoom(rawRoom) {
+    const nextRoom = sanitizeRoom(rawRoom);
     $("roomInput").value = nextRoom;
-    if (nextRoom === state.room) return;
+    if (nextRoom === state.room) {
+      showToast(`Du er allerede i rum: ${nextRoom}`);
+      return;
+    }
     state.room = nextRoom;
     state.active = [];
     state.logs = [];
-    state.session = structuredClone(DEFAULT_SESSION);
+    state.session = makeDefaultSession(nextRoom);
     initialPollDone = false;
     knownMagnusUids = new Set();
     knownHansUids = new Set();
+    knownCarlFromHansUids = new Set();
     cadenceBeepedForUid = null;
     lastActiveFp = "";
     lastLogsFp = "";
@@ -1928,7 +2171,10 @@
     renderLogs();
     pollCloud(true);
     showToast(`Skiftede til rum: ${nextRoom}`);
-  });
+  }
+
+  $("roomApplyBtn").addEventListener("click", () => switchRoom($("roomInput").value));
+  $("roomR3Btn").addEventListener("click", () => switchRoom("aau-p5-r3"));
 
   $("shareMagnusBtn").addEventListener("click", () => {
     const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.room)}&view=magnus`;
@@ -1954,9 +2200,13 @@
 
   $("sendHansBtn").addEventListener("click", () => startSpekSample());
   $("hansQuickStartBtn").addEventListener("click", () => {
-    const defName = (state.session.nextSampleId || PRESET_SAMPLES[0]).trim();
+    const defName = (state.session.nextSampleId || getPresetSamples()[0]).trim();
     const chosen = prompt("Prøve-ID til Spek (uden R6G):", defName);
-    if (chosen && chosen.trim()) startSpekSample(chosen.trim());
+    if (chosen && chosen.trim()) {
+      const name = chosen.trim();
+      if (isHansFirstSample(name)) startHansFirstSample(name);
+      else startSpekSample(name);
+    }
   });
 
   $("nextSampleId").addEventListener("input", () => {
